@@ -40,13 +40,13 @@ export function cardHTML(item, level = 4) {
 }
 
 export const forPeople = (x) => `Para ${x.people} ${x.people === 1 ? "persona" : "personas"}`;
-export const shapeNote = (x) => (x.square ? " · cuadrada" : "");
+export const shapeNote = (x) => (x.rect ? " en cuadros · rectangular" : "");
 
 const searchText = (...parts) => esc(normalize(parts.filter(Boolean).join(" ")));
 
 function priceTable(prices, sizes, caption) {
   return `<table class="price-table"><caption class="sr-only">${esc(caption)}</caption>
-    <thead><tr>${sizes.map((s) => `<th scope="col">${SIZE[s].label}<small>${SIZE[s].people} ${SIZE[s].people === 1 ? "persona" : "personas"}${SIZE[s].square ? ", cuadrada" : ""}</small></th>`).join("")}</tr></thead>
+    <thead><tr>${sizes.map((s) => `<th scope="col">${SIZE[s].label}<small>${SIZE[s].people} ${SIZE[s].people === 1 ? "persona" : "personas"}${SIZE[s].rect ? ", rectangular" : ""}</small></th>`).join("")}</tr></thead>
     <tbody><tr>${sizes.map((s) => `<td>${formatPrice(prices[s])}</td>`).join("")}</tr></tbody></table>`;
 }
 
@@ -127,15 +127,38 @@ export const DEFAULT_PIZZA = { type: "normal", size: "g", flavors: [], crust: fa
 export const maxFlavors = (s) => (s.type === "lena" ? LENA_MAX_FLAVORS : SIZE[s.size].maxFlavors);
 const FRACTIONS = { 1: "Entera", 2: "½", 3: "⅓" };
 
-// Dibujo de la pizza dividida en 1, 2 o 3 partes
-function pieHTML(names, img) {
+// Fiestera: pizza rectangular cortada en cuadros (8 × 5 = 40), dividida en franjas por sabor
+const COLS = 8;
+const ROWS = 5;
+function rectHTML(names, img) {
+  const n = Math.max(names.length, 1);
+  const W = COLS * 20;
+  const H = ROWS * 20;
+  const grid = [
+    ...Array.from({ length: COLS - 1 }, (_, i) => `<line x1="${(i + 1) * 20}" y1="0" x2="${(i + 1) * 20}" y2="${H}"/>`),
+    ...Array.from({ length: ROWS - 1 }, (_, i) => `<line x1="0" y1="${(i + 1) * 20}" x2="${W}" y2="${(i + 1) * 20}"/>`),
+  ].join("");
+  const cuts = Array.from({ length: n - 1 }, (_, i) => {
+    const x = ((i + 1) * W) / n;
+    return `<line class="cut" x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${H}"/>`;
+  }).join("");
+  const badges = names
+    .map((_, i) => `<span class="pie-n" style="left:${(((i + 0.5) * 100) / n).toFixed(1)}%;top:50%">${i + 1}</span>`)
+    .join("");
+  return `<div class="pie rect${names.length ? "" : " empty"}">${img}<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><g class="grid">${grid}</g>${cuts}</svg>${badges}</div>`;
+}
+
+// Dibujo de la pizza redonda dividida en 1 o 2 partes
+function pieHTML(names, img, rect = false) {
+  if (rect) return rectHTML(names, img);
   const n = Math.max(names.length, 1);
   const lines = n === 1 ? "" : Array.from({ length: n }, (_, i) => {
     const a = (i * 2 * Math.PI) / n - Math.PI / 2;
     return `<line x1="50" y1="50" x2="${(50 + 50 * Math.cos(a)).toFixed(2)}" y2="${(50 + 50 * Math.sin(a)).toFixed(2)}"/>`;
   }).join("");
   const badges = names.map((_, i) => {
-    const a = ((i + 0.5) * 2 * Math.PI) / n - Math.PI / 2;
+    // Con 2 sabores, el 1 va a la izquierda y el 2 a la derecha
+    const a = ((i + 0.5) * 2 * Math.PI) / n + Math.PI / 2;
     const r = n === 1 ? 0 : 27;
     return `<span class="pie-n" style="left:${(50 + r * Math.cos(a)).toFixed(1)}%;top:${(50 + r * Math.sin(a)).toFixed(1)}%">${i + 1}</span>`;
   }).join("");
@@ -223,7 +246,7 @@ export function builderHTML(s, pieImg = "") {
     ${extrasStep}
   </div>
   <aside class="b-summary" aria-label="Tu pizza">
-    ${pieHTML(chosen.map((f) => f.name), pieImg)}
+    ${pieHTML(chosen.map((f) => f.name), pieImg, !lena && !!size.rect)}
     <div class="b-sum-text">
       <p class="b-size display">${q.ok ? esc(q.label) : `Pizza ${size.label.toLowerCase()}${lena ? " a la leña" : ""}`}</p>
       ${legend}
@@ -285,7 +308,7 @@ export function promoHTML(s, available) {
 export function sizesShowcaseHTML() {
   return SIZES.map(
     (x) => `<li class="size-show">
-      <span class="size-dot${x.square ? " square" : ""}" style="--d:${(2.2 + Math.sqrt(x.slices) * 0.9).toFixed(2)}rem" aria-hidden="true"></span>
+      <span class="size-dot${x.rect ? " rect" : ""}" style="--d:${(2.2 + Math.sqrt(x.slices) * 0.9).toFixed(2)}rem" aria-hidden="true"></span>
       <h3 class="display">${x.label}</h3>
       <p class="people">${forPeople(x)}</p>
       <p>${x.slices} rebanadas${shapeNote(x)}</p>
