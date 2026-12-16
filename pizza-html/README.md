@@ -8,7 +8,7 @@ src/
   pages/           ← una página por archivo: index, menu, promociones, sucursales, nosotros, 404
   partials/        ← piezas repetidas: <head>, encabezado, pie de página y carrito
   css/             ← estilos por tema (main.css los une)
-  js/              ← carrito, arma tu pizza, rebanada animada, menú
+  js/              ← carrito, arma tu pizza y menú
   img/, fonts/     ← imágenes WebP en 2 tamaños y fuentes locales
 build.mjs          ← arma dist/ a partir de src/
 dist/              ← el sitio terminado (esto es lo que se sube al hosting)

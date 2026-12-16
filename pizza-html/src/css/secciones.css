@@ -26,6 +26,7 @@
   order: 1;
   width: 18rem;
   margin: 0 auto;
+  aspect-ratio: 1;
 }
 .hero-pizza img {
   animation: spin-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;

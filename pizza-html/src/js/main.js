@@ -3,7 +3,6 @@ import { SITE, isOpenNow, isPromoDay, isPromoSeason, whatsappHref } from "./prec
 import { $, $$, initCart } from "./carrito.js";
 import { initMenu } from "./menu.js";
 import { initBuilder, initPromo } from "./arma-pizza.js";
-import { initSlice } from "./rebanada.js";
 
 function initStatus() {
   const year = new Date().getFullYear();
@@ -26,7 +25,6 @@ initCart();
 initMenu();
 initBuilder();
 initPromo();
-initSlice();
 
 // Caché sin conexión (solo funciona en http/https, no al abrir el archivo directo)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http") && document.body.dataset.sw) {
