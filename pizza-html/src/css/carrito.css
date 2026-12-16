@@ -1,0 +1,310 @@
+/* ---------- Barra del carrito (celular) y aviso ---------- */
+.cart-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: 0.75rem;
+  background: rgb(26 25 30 / 0.95);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--line);
+  transform: translateY(110%);
+  transition: transform 0.25s;
+}
+.cart-bar.show {
+  transform: none;
+}
+.cart-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 3.5rem;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 600;
+}
+.cart-bar span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.cart-bar strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+.toast-zone {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 6rem;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 10px 25px rgb(0 0 0 / 0.4);
+  opacity: 0;
+  transform: translateY(1rem);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.toast.show {
+  opacity: 1;
+  transform: none;
+}
+.toast .icon {
+  color: var(--red-deep);
+}
+
+/* ---------- Panel del carrito ---------- */
+.drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  visibility: hidden;
+}
+.drawer.open {
+  visibility: visible;
+}
+.drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.6);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.drawer.open .drawer-backdrop {
+  opacity: 1;
+}
+.drawer-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 28rem;
+  background: var(--ink-2);
+  box-shadow: -20px 0 50px rgb(0 0 0 / 0.5);
+  transform: translateX(100%);
+  transition: transform 0.28s;
+}
+.drawer.open .drawer-panel {
+  transform: none;
+}
+.drawer-panel:focus {
+  outline: none;
+}
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 4rem;
+  padding: 0 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+.drawer-head h2 {
+  padding: 0 0.5rem;
+  font-size: 1.5rem;
+}
+.drawer-head .close {
+  margin-left: auto;
+}
+.drawer-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.lines {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 1.25rem;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.line:last-child {
+  border-bottom: 0;
+}
+.line-info {
+  flex: 1;
+  min-width: 0;
+}
+.line-info b {
+  display: block;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.line-info small {
+  font-size: 0.875rem;
+  color: rgb(251 233 218 / 0.7);
+}
+.qty {
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--ink-3);
+}
+.qty button:hover {
+  background: var(--line);
+}
+.qty span {
+  width: 1.5rem;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.line-total {
+  width: 4rem;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.drawer-foot {
+  padding: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.total-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.total-row span {
+  color: rgb(251 233 218 / 0.8);
+}
+.total-row strong {
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  color: var(--yellow);
+}
+.fine {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: rgb(251 233 218 / 0.6);
+}
+.center-state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  text-align: center;
+}
+.center-state .big-icon {
+  width: 3rem;
+  height: 3rem;
+}
+.center-state .title {
+  font-size: 1.5rem;
+}
+
+/* ---------- Formulario ---------- */
+.form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.form-fields {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.25rem;
+}
+.form-fields > * + * {
+  margin-top: 1rem;
+}
+.form label.field-label,
+.form legend {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.input {
+  display: block;
+  width: 100%;
+  height: 3rem;
+  margin-top: 0.25rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--ink);
+}
+textarea.input {
+  height: auto;
+  padding: 0.75rem 1rem;
+  resize: vertical;
+}
+.input::placeholder {
+  color: var(--muted);
+}
+.input:focus {
+  border-color: var(--yellow);
+  outline: none;
+}
+.input[aria-invalid="true"] {
+  border-color: var(--yellow);
+}
+.error {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--yellow);
+}
+.choices {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+.choices.two {
+  grid-template-columns: 1fr 1fr;
+}
+.choices.three {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  font-weight: 600;
+  color: rgb(251 233 218 / 0.8);
+  cursor: pointer;
+}
+.choice.small {
+  font-size: 0.875rem;
+}
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.choice:has(input:checked) {
+  border-color: var(--yellow);
+  background: rgb(245 184 46 / 0.15);
+  color: var(--cream);
+}
+[hidden] {
+  display: none !important;
+}

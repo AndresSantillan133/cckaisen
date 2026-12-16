@@ -1,0 +1,24 @@
+<div class="toast-zone" aria-live="polite"><p class="toast" id="toast"></p></div>
+
+<div class="cart-bar" id="cart-bar">
+  <button type="button" id="cart-bar-btn">
+    <span><svg class="icon" aria-hidden="true"><use href="#i-bag" /></svg> <span id="cart-bar-count">Ver pedido</span></span>
+    <strong id="cart-bar-total">$0</strong>
+  </button>
+</div>
+
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true" inert>
+  <div class="drawer-backdrop" data-close></div>
+  <div class="drawer-panel" tabindex="-1" id="drawer-panel">
+    <div class="drawer-head">
+      <button type="button" class="icon-btn" id="drawer-back" aria-label="Volver al pedido" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-back" /></svg>
+      </button>
+      <h2 class="display" id="drawer-title">Mi pedido</h2>
+      <button type="button" class="icon-btn close" data-close aria-label="Cerrar">
+        <svg class="icon" aria-hidden="true"><use href="#i-x" /></svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </div>
+</div>

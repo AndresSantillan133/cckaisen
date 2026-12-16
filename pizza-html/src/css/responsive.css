@@ -1,0 +1,140 @@
+/* ---------- Pantallas medianas y grandes ---------- */
+@media (min-width: 640px) {
+  .wrap {
+    padding: 0 1.5rem;
+  }
+  .cart-btn .label {
+    display: inline;
+  }
+  .hero-blob {
+    width: 32rem;
+    height: 32rem;
+  }
+  .hero-pizza {
+    width: 24rem;
+  }
+  .lettering {
+    width: 20rem;
+  }
+  .hero h1 {
+    font-size: 3.75rem;
+  }
+  .tape {
+    font-size: 3rem;
+  }
+  .promo h2 {
+    font-size: 3rem;
+  }
+  .promo-price {
+    width: 9rem;
+    height: 9rem;
+  }
+  .category-head h2 {
+    font-size: 2.25rem;
+  }
+  .category-head .cat-img {
+    display: block;
+  }
+  .items {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .options {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .about h2 {
+    font-size: 3rem;
+  }
+  .pay {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 768px) {
+  .nav {
+    display: block;
+  }
+  .cart-btn {
+    margin-left: 0.5rem;
+  }
+  .hero-blob {
+    right: -6rem;
+    top: -6rem;
+    width: 44rem;
+    height: 44rem;
+  }
+  .hero .wrap {
+    grid-template-columns: 1.05fr 1fr;
+    padding-top: 4rem;
+    padding-bottom: 5rem;
+  }
+  .hero-text {
+    order: 1;
+  }
+  .hero-pizza {
+    order: 2;
+    width: 100%;
+    max-width: 32rem;
+  }
+  .promo .wrap {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .menu-head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  .search {
+    width: 20rem;
+  }
+  .about .wrap {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding-top: 5rem;
+    padding-bottom: 5rem;
+  }
+  .branches {
+    padding-top: 5rem;
+    padding-bottom: 5rem;
+  }
+  .branch-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .footer {
+    padding-bottom: 2.5rem;
+  }
+  .footer-grid {
+    grid-template-columns: 1fr 2fr;
+  }
+  .cart-bar {
+    display: none;
+  }
+  .toast-zone {
+    bottom: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero h1 {
+    font-size: 4.5rem;
+  }
+  .items {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .options {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

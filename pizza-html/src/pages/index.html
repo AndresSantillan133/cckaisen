@@ -1,0 +1,116 @@
+<!--page
+{
+  "id": "inicio",
+  "path": "",
+  "title": "Irma & Giuseppe Pizza · Pizza a domicilio en Uruapan desde 1988",
+  "ogTitle": "Irma & Giuseppe Pizza · La mejor pizza de Uruapan",
+  "description": "Pizzería familiar en Uruapan, Michoacán. Arma tu pizza mitad y mitad en 6 tamaños, con sabores clásicos, especialidades, gourmet y a la leña. Pide por WhatsApp.",
+  "preload": "pizza-pepperoni",
+  "preloadSizes": "(min-width: 768px) 32rem, (min-width: 640px) 24rem, 18rem",
+  "jsonld": ["restaurant", "website"]
+}
+-->
+<section class="hero" aria-labelledby="hero-title">
+  <svg class="hero-blob" viewBox="0 0 200 200" aria-hidden="true">
+    <path fill="#f5b82e" d="M44 18c22-14 60-18 86-6s52 30 58 58-4 60-26 82-58 36-88 30-56-26-64-56 12-94 34-108z" />
+    <path fill="#e63b2e" d="M52 26c20-12 54-14 78-4s46 28 50 54-6 54-26 72-52 30-78 24-48-24-54-50 10-84 30-96z" />
+  </svg>
+  <div class="wrap">
+    <div class="hero-text">
+      <img data-img="lettering" sizes="(min-width: 640px) 20rem, 16rem" alt="Irma &amp; Giuseppe" width="800" height="152" class="lettering" />
+      <h1 id="hero-title" class="display">La mejor pizza<br />de <span class="text-yellow">Uruapan</span></h1>
+      <p class="hero-lead">
+        Masa hecha cada día, nuestra mezcla de cuatro quesos y sabores que puedes combinar mitad y mitad.
+        <span data-years>{{years}}</span> años llevándola directo a tu mesa.
+      </p>
+      <ul class="chips">
+        <li data-open><span class="dot"></span> <b data-open-text>Horario</b> <span class="text-soft">· 1 a 10 pm</span></li>
+        <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-bike" /></svg> Servicio a domicilio</li>
+        <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock" /></svg> Desde 1988</li>
+      </ul>
+      <div class="hero-cta">
+        <a href="{{root}}menu/#arma" class="btn btn-yellow">Arma tu pizza</a>
+        <a href="#" class="btn btn-outline" data-whatsapp="¡Hola! Quiero hacer un pedido 🍕" target="_blank" rel="noopener">
+          <svg class="icon" aria-hidden="true"><use href="#i-chat" /></svg> Pedir por WhatsApp
+        </a>
+      </div>
+    </div>
+    <div class="hero-pizza" id="hero-pizza">
+      <img data-img="pizza-pepperoni" sizes="(min-width: 768px) 32rem, (min-width: 640px) 24rem, 18rem" alt="Pizza Pepperonísima vista desde arriba, con pepperoni y mezcla de quesos gratinada" width="640" height="640" fetchpriority="high" />
+    </div>
+  </div>
+</section>
+
+<section class="wrap section" aria-labelledby="sizes-title">
+  <div class="section-head">
+    <h2 id="sizes-title" class="display tape">Elige tu tamaño</h2>
+    <p>Seis tamaños, de la individual para ti solo a la fiestera de 40 rebanadas para 12 personas.</p>
+  </div>
+  <ul class="sizes-show">{{render:sizes}}</ul>
+</section>
+
+<section class="wrap section" aria-labelledby="mix-title">
+  <div class="section-head">
+    <h2 id="mix-title" class="display tape">Mitad y mitad</h2>
+    <p>¿No te decides? Combina sabores en la misma pizza. Así funciona:</p>
+  </div>
+  <ol class="rules">
+    <li><b>1 sabor</b> En individual y chica.</li>
+    <li><b>Hasta 2 sabores</b> En mediana, grande y familiar, también en las pizzas a la leña.</li>
+    <li><b>Hasta 3 sabores</b> En la fiestera.</li>
+    <li><b>Pagas el más caro</b> Una grande mitad Hawaiana y mitad Taquera se cobra al precio de la Taquera.</li>
+  </ol>
+  <p class="cat-lead">La pizza chica es solo para recoger en sucursal; la individual sí te la llevamos a domicilio.</p>
+  <div class="cta-row"><a href="{{root}}menu/#arma" class="btn btn-yellow">Arma tu pizza mitad y mitad</a></div>
+</section>
+
+<section class="promo" aria-labelledby="promo-title">
+  <div class="wrap">
+    <div>
+      <p class="kicker" data-promo-status>Todos los miércoles</p>
+      <h2 id="promo-title" class="display">Miércoles 2×1 en clásicas</h2>
+      <p>Hawaiana, Mexicana, Pepperonísima, Romana o Vegetariana, de febrero a noviembre.</p>
+      <div class="cta-row"><a href="{{root}}promociones/" class="btn btn-outline">Ver condiciones del 2×1</a></div>
+    </div>
+    <div class="promo-prices">
+      <div class="promo-price"><span>2 medianas</span><strong>{{promo:m}}</strong></div>
+      <div class="promo-price"><span>2 grandes</span><strong>{{promo:g}}</strong></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section" aria-labelledby="cats-title">
+  <div class="section-head">
+    <h2 id="cats-title" class="display tape">Más que pizza</h2>
+    <p>Para acompañar o para los que no quieren pizza (que los hay).</p>
+  </div>
+  <ul class="cats">
+    <li><a href="{{root}}menu/#cat-pizzas"><b>Pizzas</b><span>Clásicas, especialidades y gourmet</span></a></li>
+    <li><a href="{{root}}menu/#cat-lena"><b>A la leña</b><span>Venecia, Mediterránea, Prosciutto…</span></a></li>
+    <li><a href="{{root}}menu/#cat-entradas"><b>Entradas</b><span>Papas, aros de cebolla, pan de ajo</span></a></li>
+    <li><a href="{{root}}menu/#cat-alitas"><b>Alitas y más</b><span>Alitas, boneless, costillas y nachos</span></a></li>
+    <li><a href="{{root}}menu/#cat-hamburguesas"><b>Hamburguesas</b><span>Diezmillo, arrachera o sirloin</span></a></li>
+    <li><a href="{{root}}menu/#cat-pastas"><b>Pastas y calzones</b><span>Carbonara, Alfredo, bolognesa</span></a></li>
+    <li><a href="{{root}}menu/#cat-ensaladas"><b>Ensaladas</b><span>Arma la tuya en 5 pasos</span></a></li>
+    <li><a href="{{root}}menu/#cat-bebidas"><b>Bebidas y café</b><span>Malteadas, smoothies, postres</span></a></li>
+  </ul>
+</section>
+
+<section class="wrap section branches" aria-labelledby="branches-title">
+  <div class="section-head">
+    <h2 id="branches-title" class="display tape">3 sucursales en Uruapan</h2>
+    <p>Lunes a domingo, de 1:00 a 10:00 pm. Todas con servicio a domicilio.</p>
+  </div>
+  <ul class="branch-list">{{render:branches}}</ul>
+  <div class="cta-row"><a href="{{root}}sucursales/" class="text-link">Ver horario y formas de pago de las sucursales</a></div>
+</section>
+<!--after-->
+<div class="slice" id="slice" aria-hidden="true">
+  <div class="slice-inner">
+    <img data-img="pizza-pepperoni" sizes="(min-width: 768px) 32rem, (min-width: 640px) 24rem, 18rem" alt="" width="640" height="640" data-flavor="Pepperonísima" class="on" />
+    <img data-lazy="pizza-mexicana-360" alt="" width="360" height="360" data-flavor="Mexicana" />
+    <img data-lazy="pizza-pastor-360" alt="" width="360" height="360" data-flavor="Pastor" />
+    <img data-lazy="pizza-veggie-360" alt="" width="360" height="360" data-flavor="Veggie a la leña" />
+  </div>
+</div>
+<p class="slice-label" id="slice-label" aria-hidden="true">Pepperonísima</p>

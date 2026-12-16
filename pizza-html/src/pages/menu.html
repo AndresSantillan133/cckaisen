@@ -1,0 +1,41 @@
+<!--page
+{
+  "id": "menu",
+  "path": "menu/",
+  "title": "Menú y precios · Pizzas, alitas y hamburguesas | Irma & Giuseppe Pizza Uruapan",
+  "ogTitle": "Menú de Irma & Giuseppe Pizza con precios",
+  "description": "Precios de pizzas en 6 tamaños, de individual a fiestera, más pizzas a la leña, alitas, hamburguesas, pastas, bebidas y postres. Arma tu pizza mitad y mitad y pide por WhatsApp.",
+  "breadcrumb": "Menú",
+  "jsonld": ["menu", "breadcrumb"]
+}
+-->
+<div class="wrap page-head">
+  <h1 class="display">Menú y precios</h1>
+  <p class="lead">Arma tu pizza con 1, 2 o 3 sabores según el tamaño, agrega entradas y bebidas, y envía tu pedido por WhatsApp.</p>
+  <div class="search-row">
+    <label class="search">
+      <span class="sr-only">Buscar en el menú</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+      <input type="search" id="search" placeholder="Buscar: pastor, alitas, malteada…" autocomplete="off" />
+      <button type="button" class="search-clear" id="search-clear" aria-label="Borrar búsqueda" hidden>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x" /></svg>
+      </button>
+    </label>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Secciones del menú">
+  <div class="wrap" id="tabs">{{render:tabs}}</div>
+</nav>
+
+<section class="wrap builder-section" id="arma" aria-labelledby="arma-title">
+  <h2 id="arma-title" class="display tape">Arma tu pizza</h2>
+  <p class="cat-lead">Elige tipo, tamaño y sabores. Si combinas, se cobra el precio del sabor más caro.</p>
+  <form class="builder" id="builder" novalidate>{{render:builder}}</form>
+</section>
+
+<div class="wrap menu" id="menu-list">
+  {{render:flavors}}
+  {{render:menu}}
+  <p class="empty" id="menu-empty" hidden>No encontramos “<span id="empty-term"></span>”. Prueba con otra palabra o <button type="button" class="link" id="show-all">ve todo el menú</button>.</p>
+</div>

@@ -1,0 +1,33 @@
+<!--page
+{
+  "id": "promociones",
+  "path": "promociones/",
+  "title": "Miércoles 2x1 en pizzas clásicas · Promociones | Irma & Giuseppe Pizza",
+  "ogTitle": "Miércoles 2x1 en pizzas clásicas",
+  "description": "Todos los miércoles de febrero a noviembre: 2 pizzas clásicas medianas por $370 o 2 grandes por $420. Hawaiana, Mexicana, Pepperonísima, Romana o Vegetariana.",
+  "breadcrumb": "Promociones",
+  "jsonld": ["breadcrumb"]
+}
+-->
+<section class="promo" aria-labelledby="promo-title">
+  <div class="wrap">
+    <div>
+      <p class="kicker" data-promo-status>Todos los miércoles</p>
+      <h1 id="promo-title" class="display">Miércoles 2×1 en pizzas clásicas</h1>
+      <p>Dos pizzas clásicas al precio especial, cada una de su sabor: Hawaiana, Mexicana, Pepperonísima, Romana o Vegetariana.</p>
+    </div>
+    <div class="promo-prices">
+      <div class="promo-price"><span>2 medianas</span><strong>{{promo:m}}</strong></div>
+      <div class="promo-price"><span>2 grandes</span><strong>{{promo:g}}</strong></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap builder-section" aria-labelledby="promo-builder-title">
+  <h2 id="promo-builder-title" class="display tape">Pide tu 2×1</h2>
+  <form class="builder" id="promo-builder" novalidate>{{render:promo}}</form>
+
+  <h2 class="display section-sub">Condiciones</h2>
+  <ul class="conditions">{{render:promo-notes}}</ul>
+  <div class="cta-row"><a href="{{root}}menu/#arma" class="text-link">¿Otro sabor o tamaño? Arma tu pizza en el menú</a></div>
+</section>

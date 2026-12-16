@@ -1,0 +1,49 @@
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <!-- Íconos (Lucide, licencia ISC). Uso: <svg class="icon"><use href="#i-nombre"/></svg> -->
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></symbol>
+  <symbol id="i-bike" viewBox="0 0 24 24"><path d="M12 17.5v-2.672a2 2 0 0 0-.586-1.414l-2.006-2.006a.5.5 0 0 1 .053-.754l3.116-2.337a.5.5 0 0 1 .716.123l1.113 1.67a2 2 0 0 0 1.664.89H17"/><circle cx="16" cy="5" r="1"/><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+</svg>
+
+<a href="#contenido" class="skip-link">Saltar al contenido</a>
+
+<header class="header">
+  <div class="wrap">
+    <a href="{{root}}" class="brand" aria-label="Irma &amp; Giuseppe Pizza, ir al inicio">
+      <img data-img="logo" sizes="44px" alt="" width="44" height="41" />
+      <span>Irma <b>&amp;</b> Giuseppe</span>
+    </a>
+    <nav class="nav" aria-label="Principal">
+      <ul>
+        <li><a href="{{root}}menu/"{{current:menu}}>Menú</a></li>
+        <li><a href="{{root}}promociones/"{{current:promociones}}>Promociones</a></li>
+        <li><a href="{{root}}sucursales/"{{current:sucursales}}>Sucursales</a></li>
+        <li><a href="{{root}}nosotros/"{{current:nosotros}}>Nosotros</a></li>
+      </ul>
+    </nav>
+    <button type="button" class="btn btn-red cart-btn" id="open-cart" aria-label="Ver pedido">
+      <svg class="icon" aria-hidden="true"><use href="#i-bag" /></svg>
+      <span class="label">Mi pedido</span>
+      <span class="badge" id="cart-count" hidden>0</span>
+    </button>
+  </div>
+  <nav class="mobile-nav" aria-label="Secciones">
+    <ul class="wrap">
+      <li><a href="{{root}}"{{current:inicio}}>Inicio</a></li>
+      <li><a href="{{root}}menu/"{{current:menu}}>Menú</a></li>
+      <li><a href="{{root}}promociones/"{{current:promociones}}>Promociones</a></li>
+      <li><a href="{{root}}sucursales/"{{current:sucursales}}>Sucursales</a></li>
+      <li><a href="{{root}}nosotros/"{{current:nosotros}}>Nosotros</a></li>
+    </ul>
+  </nav>
+</header>

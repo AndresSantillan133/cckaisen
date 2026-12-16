@@ -1,0 +1,439 @@
+/* Carrito, panel del pedido y envío por WhatsApp. Es igual en todas las páginas. */
+import {
+  SITE, BRANCHES, ITEMS, getVariant, pizzaQuote, promoQuote, isPromoDay, formatPrice, whatsappHref,
+} from "./precios.js";
+import { esc, icon } from "./vistas.js";
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+const CART_KEY = "ig-pizza-cart-v2";
+const MAX_QTY = 20;
+
+/* Una línea del carrito guarda solo lo que se eligió; el precio se calcula siempre desde precios.js.
+   { kind: "item", itemId, variantId, quantity }
+   { kind: "pizza", cfg: {type,size,flavors,crust,extras}, quantity }
+   { kind: "promo", cfg: {size,flavors,extras,extraOn}, quantity } */
+const keyOf = (l) => (l.kind === "item" ? `item:${l.itemId}:${l.variantId}` : `${l.kind}:${JSON.stringify(l.cfg)}`);
+
+// Normaliza la configuración para que dos pizzas iguales se junten en una línea
+export function cleanPizza(cfg) {
+  const lena = cfg.type === "lena";
+  return {
+    type: lena ? "lena" : "normal",
+    size: cfg.size,
+    flavors: [...cfg.flavors],
+    crust: !lena && !!cfg.crust,
+    extras: lena ? [] : [...cfg.extras].sort(),
+  };
+}
+export function cleanPromo(cfg) {
+  const extras = [...cfg.extras].sort();
+  return { size: cfg.size, flavors: [...cfg.flavors], extras, extraOn: extras.length ? (cfg.extraOn === 1 ? 1 : 0) : 0 };
+}
+
+export function describe(l) {
+  if (l.kind === "item") {
+    const item = ITEMS.get(l.itemId);
+    const v = getVariant(l.itemId, l.variantId);
+    if (!item || !v || item.orderable === false) return null;
+    const showVariant = item.variants.length > 1 || v.label !== "Orden";
+    return { name: item.name, detail: showVariant ? v.label : "", unitPrice: v.price, pickupOnly: false };
+  }
+  if (l.kind === "pizza") {
+    const q = pizzaQuote(l.cfg);
+    return q.ok ? { name: q.label, detail: q.detail, unitPrice: q.total, pickupOnly: !q.size.delivery } : null;
+  }
+  if (l.kind === "promo") {
+    const q = promoQuote(l.cfg);
+    return q.ok && isPromoDay() ? { name: q.label, detail: q.detail, unitPrice: q.total, pickupOnly: false, promo: true } : null;
+  }
+  return null;
+}
+
+let cart = loadCart();
+
+function loadCart() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CART_KEY) ?? "null");
+    if (!parsed || !Array.isArray(parsed.lines)) return [];
+    // Se descartan platillos que ya no existen y promociones fuera de día
+    return parsed.lines
+      .filter((l) => l && Number.isInteger(l.quantity) && l.quantity > 0 && describe(l))
+      .map((l) => ({ ...l, quantity: Math.min(l.quantity, MAX_QTY), key: keyOf(l) }));
+  } catch {
+    return [];
+  }
+}
+function saveCart() {
+  try {
+    localStorage.setItem(CART_KEY, JSON.stringify({ lines: cart.map(({ key, ...l }) => l) }));
+  } catch {
+    /* modo privado: el carrito sigue en memoria */
+  }
+}
+
+export const cartDetails = () =>
+  cart.map((l) => {
+    const d = describe(l);
+    return { ...l, ...d, lineTotal: d.unitPrice * l.quantity };
+  });
+const cartCount = () => cart.reduce((s, l) => s + l.quantity, 0);
+const cartTotal = () => cartDetails().reduce((s, l) => s + l.lineTotal, 0);
+const hasPickupOnly = () => cartDetails().some((l) => l.pickupOnly);
+
+export function addLine(line) {
+  const l = { ...line, key: keyOf(line) };
+  const d = describe(l);
+  if (!d) return false;
+  const found = cart.find((x) => x.key === l.key);
+  if (found) found.quantity = Math.min(found.quantity + 1, MAX_QTY);
+  else cart.push({ ...l, quantity: 1 });
+  saveCart();
+  updateCartUI();
+  showToast(`Agregado: ${d.name}`);
+  return true;
+}
+export const addItem = (itemId, variantId) => addLine({ kind: "item", itemId, variantId });
+export const addPizza = (cfg) => addLine({ kind: "pizza", cfg: cleanPizza(cfg) });
+export const addPromo = (cfg) => addLine({ kind: "promo", cfg: cleanPromo(cfg) });
+
+function setQuantity(key, qty) {
+  const q = Math.max(0, Math.min(qty, MAX_QTY));
+  cart = q === 0 ? cart.filter((l) => l.key !== key) : cart.map((l) => (l.key === key ? { ...l, quantity: q } : l));
+  saveCart();
+  updateCartUI();
+}
+
+let toastTimer = 0;
+function showToast(text) {
+  if (drawerOpen) return;
+  const t = $("#toast");
+  t.innerHTML = `${icon("check", "icon icon-sm")} ${esc(text)}`;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+function updateCartUI() {
+  const count = cartCount();
+  const badge = $("#cart-count");
+  badge.hidden = count === 0;
+  badge.textContent = count;
+  $("#open-cart").setAttribute("aria-label", count ? `Ver pedido, ${count} ${count === 1 ? "platillo" : "platillos"}` : "Ver pedido");
+  const showBar = count > 0 && !drawerOpen;
+  $("#cart-bar").classList.toggle("show", showBar);
+  document.body.classList.toggle("has-cart", count > 0);
+  $("#cart-bar-count").textContent = `Ver pedido · ${count}`;
+  $("#cart-bar-total").textContent = formatPrice(cartTotal());
+  if (drawerOpen) renderDrawer();
+}
+
+/* ---------- Panel del pedido ---------- */
+let drawerOpen = false;
+let step = "cart"; // "cart" | "checkout" | "sent"
+let lastFocus = null;
+let sentUrl = "";
+
+function openDrawer() {
+  drawerOpen = true;
+  step = "cart";
+  lastFocus = document.activeElement;
+  $("#drawer").classList.add("open");
+  $("#drawer").setAttribute("aria-hidden", "false");
+  $("#drawer").removeAttribute("inert");
+  document.body.classList.add("locked");
+  $("#toast").classList.remove("show");
+  renderDrawer();
+  updateCartUI();
+  $("#drawer-panel").focus();
+}
+function closeDrawer() {
+  drawerOpen = false;
+  $("#drawer").classList.remove("open");
+  $("#drawer").setAttribute("aria-hidden", "true");
+  $("#drawer").setAttribute("inert", "");
+  document.body.classList.remove("locked");
+  updateCartUI();
+  lastFocus?.focus();
+}
+
+function renderDrawer() {
+  if (!cart.length && step !== "sent") step = "cart";
+  $("#drawer-title").textContent = step === "checkout" ? "Datos de entrega" : "Mi pedido";
+  $("#drawer-back").hidden = step !== "checkout";
+  const body = $("#drawer-body");
+
+  if (step === "sent") {
+    body.innerHTML = `<div class="center-state">
+      ${icon("chat", "icon big-icon text-yellow")}
+      <p class="display title">Envía el mensaje en WhatsApp</p>
+      <p class="text-soft">Tu pedido ya está escrito en WhatsApp. Solo toca <strong>Enviar</strong> y te confirmamos el tiempo de entrega.</p>
+      <a href="${esc(sentUrl)}" target="_blank" rel="noopener" class="link">¿No se abrió? Ábrelo aquí</a>
+      <button type="button" class="btn btn-outline" id="done">Listo, vaciar mi pedido</button>
+    </div>`;
+    $("#done").onclick = () => {
+      cart = [];
+      saveCart();
+      closeDrawer();
+    };
+    return;
+  }
+
+  if (!cart.length) {
+    body.innerHTML = `<div class="center-state">
+      ${icon("bag", "icon big-icon")}
+      <p>Tu pedido está vacío.</p>
+      <a href="${document.body.dataset.root}menu/" class="btn btn-yellow">Ver el menú</a>
+    </div>`;
+    return;
+  }
+
+  if (step === "cart") {
+    const lines = cartDetails();
+    const count = cartCount();
+    body.innerHTML = `<ul class="lines">${lines
+      .map(
+        (l) => `<li class="line">
+        <div class="line-info"><b>${esc(l.name)}</b>${l.detail ? `<small>${esc(l.detail)}</small>` : ""}<small>${formatPrice(l.unitPrice)} c/u</small>${
+          l.pickupOnly ? `<span class="line-tag">Solo para recoger</span>` : ""
+        }</div>
+        <div class="qty">
+          <button type="button" class="icon-btn" data-qty="-1" data-key="${esc(l.key)}" aria-label="${
+            l.quantity === 1 ? `Quitar ${esc(l.name)}` : `Una menos de ${esc(l.name)}`
+          }">${icon("minus", "icon icon-sm")}</button>
+          <span>${l.quantity}</span>
+          <button type="button" class="icon-btn" data-qty="1" data-key="${esc(l.key)}" aria-label="Una más de ${esc(l.name)}">${icon("plus", "icon icon-sm")}</button>
+        </div>
+        <span class="line-total">${formatPrice(l.lineTotal)}</span>
+      </li>`,
+      )
+      .join("")}</ul>
+      <div class="drawer-foot">
+        <div class="total-row"><span>Total · ${count} ${count === 1 ? "platillo" : "platillos"}</span><strong>${formatPrice(cartTotal())}</strong></div>
+        <p class="fine">El envío a domicilio se confirma por WhatsApp.</p>
+        <button type="button" class="btn btn-red btn-big" id="to-checkout">Continuar</button>
+      </div>`;
+    $("#to-checkout").onclick = () => {
+      step = "checkout";
+      renderDrawer();
+      $("#drawer-panel").focus();
+    };
+    return;
+  }
+  renderCheckout(body);
+}
+
+/* ---------- Formulario y mensaje de WhatsApp ---------- */
+const CUSTOMER_KEY = "ig-pizza-customer-v1";
+const EMPTY_FORM = {
+  name: "", phone: "", branchId: BRANCHES[0].id, fulfillment: "domicilio",
+  address: "", references: "", payment: "Efectivo", cashWith: "", notes: "",
+};
+function loadCustomer() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CUSTOMER_KEY) ?? "null");
+    // Se recuerdan solo los datos de contacto, nunca las indicaciones
+    return saved ? { ...EMPTY_FORM, ...saved, notes: "", cashWith: "" } : { ...EMPTY_FORM };
+  } catch {
+    return { ...EMPTY_FORM };
+  }
+}
+let form = loadCustomer();
+function saveCustomer() {
+  const { name, phone, branchId, fulfillment, address, references, payment } = form;
+  try {
+    localStorage.setItem(CUSTOMER_KEY, JSON.stringify({ name, phone, branchId, fulfillment, address, references, payment }));
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+// Quita caracteres de control y espacios sobrantes
+// eslint-disable-next-line no-control-regex
+const clean = (v) => v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s{2,}/g, " ").trim();
+
+export function validate(f, pickupOnly = hasPickupOnly()) {
+  const e = {};
+  if (f.fulfillment === "domicilio" && pickupOnly) e.fulfillment = "La pizza chica es solo para recoger en sucursal. Elige “Paso a recoger” o quítala de tu pedido.";
+  if (clean(f.name).length < 2) e.name = "Escribe tu nombre.";
+  const digits = f.phone.replace(/\D/g, "");
+  if (digits.length < 10 || digits.length > 13) e.phone = "Escribe un teléfono de 10 dígitos.";
+  if (!BRANCHES.some((b) => b.id === f.branchId)) e.branchId = "Elige una sucursal.";
+  if (f.fulfillment === "domicilio" && clean(f.address).length < 8) e.address = "Escribe calle, número y colonia.";
+  return e;
+}
+
+// Folio corto IG-MMDD-XXXX (sin servidor no hay contador; el sufijo aleatorio evita repetidos)
+function orderNumber(date = new Date()) {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  const suffix = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+  const md = `${String(date.getMonth() + 1).padStart(2, "0")}${String(date.getDate()).padStart(2, "0")}`;
+  return `${SITE.shortCode}-${md}-${suffix}`;
+}
+
+export function buildOrderMessage(folio, lines, total, f) {
+  const branch = BRANCHES.find((b) => b.id === f.branchId);
+  const out = ["¡Hola! Quiero hacer un pedido 🍕", `Folio: ${folio}`, ""];
+  for (const l of lines) out.push(`• ${l.quantity} × ${l.name}${l.detail ? ` (${l.detail})` : ""} — ${formatPrice(l.lineTotal)}`);
+  out.push("", `Total: ${formatPrice(total)}`);
+  if (f.fulfillment === "domicilio") out.push("(Más costo de envío, si aplica)");
+  out.push("", `Sucursal: ${branch?.name ?? ""}`);
+  out.push(f.fulfillment === "domicilio" ? "Entrega: a domicilio" : "Entrega: paso a recoger");
+  out.push(`Nombre: ${clean(f.name)}`, `Teléfono: ${f.phone.replace(/\D/g, "")}`);
+  if (f.fulfillment === "domicilio") {
+    out.push(`Dirección: ${clean(f.address)}`);
+    if (clean(f.references)) out.push(`Referencias: ${clean(f.references)}`);
+  }
+  const cash = f.payment === "Efectivo" && clean(f.cashWith) ? ` (pago con ${clean(f.cashWith)})` : "";
+  out.push(`Pago: ${f.payment}${cash}`);
+  if (clean(f.notes)) out.push(`Indicaciones: ${clean(f.notes)}`);
+  return out.join("\n");
+}
+
+function field(key, label, attrs = "", errors = {}) {
+  const err = errors[key];
+  return `<div>
+    <label class="field-label" for="f-${key}">${label}</label>
+    <input class="input" id="f-${key}" name="${key}" value="${esc(form[key])}" ${attrs}${
+      err ? ` aria-invalid="true" aria-describedby="f-${key}-error"` : ""
+    }>
+    ${err ? `<p class="error" id="f-${key}-error">${err}</p>` : ""}
+  </div>`;
+}
+
+function renderCheckout(body, errors = {}) {
+  const radio = (name, value, label, cls = "") =>
+    `<label class="choice ${cls}"><input type="radio" name="${name}" value="${value}"${form[name] === value ? " checked" : ""}>${label}</label>`;
+  const delivery = form.fulfillment === "domicilio";
+  const blocked = delivery && hasPickupOnly();
+
+  body.innerHTML = `<form class="form" id="order-form" novalidate>
+    <div class="form-fields">
+      <fieldset><legend>¿Cómo lo quieres?</legend>
+        <div class="choices two">${radio("fulfillment", "domicilio", "A domicilio")}${radio("fulfillment", "recoger", "Paso a recoger")}</div>
+        ${blocked ? `<p class="alert" id="f-fulfillment-error" role="alert">${icon("bag", "icon icon-sm")} La pizza chica es solo para recoger en sucursal. Elige “Paso a recoger” o quítala de tu pedido.</p>` : ""}
+      </fieldset>
+      <div>
+        <label class="field-label" for="f-branchId">Sucursal</label>
+        <select class="input" id="f-branchId" name="branchId">${BRANCHES.map(
+          (b) => `<option value="${b.id}"${form.branchId === b.id ? " selected" : ""}>${esc(b.name)} — ${esc(b.address)}</option>`,
+        ).join("")}</select>
+      </div>
+      ${field("name", "Nombre", 'autocomplete="name"', errors)}
+      ${field("phone", "Teléfono", 'type="tel" inputmode="tel" autocomplete="tel" placeholder="452 123 4567"', errors)}
+      ${
+        delivery
+          ? field("address", "Dirección", 'autocomplete="street-address" placeholder="Calle, número y colonia"', errors) +
+            field("references", "Referencias (opcional)", 'placeholder="Portón negro, frente a la tienda…"')
+          : ""
+      }
+      <fieldset><legend>Forma de pago</legend>
+        <div class="choices three">${["Efectivo", "Tarjeta", "Transferencia"].map((p) => radio("payment", p, p, "small")).join("")}</div>
+      </fieldset>
+      ${form.payment === "Efectivo" ? field("cashWith", "¿Con cuánto pagas? (opcional)", 'inputmode="numeric" placeholder="Ej. $500, para llevarte cambio"') : ""}
+      <div>
+        <label class="field-label" for="f-notes">Indicaciones (opcional)</label>
+        <textarea class="input" id="f-notes" name="notes" rows="3" placeholder="Salsa de las alitas, sin cebolla, cubiertos…">${esc(form.notes)}</textarea>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <div class="total-row"><span>Total</span><strong>${formatPrice(cartTotal())}</strong></div>
+      <button type="submit" class="btn btn-green btn-big"${blocked ? " disabled" : ""}>${icon("chat")} Enviar por WhatsApp</button>
+    </div>
+  </form>`;
+
+  const f = $("#order-form");
+  f.addEventListener("input", (e) => {
+    const { name, value } = e.target;
+    if (!(name in form)) return;
+    form[name] = value;
+    saveCustomer();
+    // Al cambiar entrega o pago se muestran u ocultan campos
+    if (e.target.type === "radio") {
+      const scroll = $(".form-fields").scrollTop;
+      renderCheckout(body);
+      $(".form-fields").scrollTop = scroll;
+      $(`input[name="${name}"]:checked`)?.focus();
+    } else if (e.target.getAttribute("aria-invalid")) {
+      e.target.removeAttribute("aria-invalid");
+      $(`#f-${name}-error`)?.remove();
+    }
+  });
+  f.addEventListener("change", (e) => {
+    if (e.target.name === "branchId") {
+      form.branchId = e.target.value;
+      saveCustomer();
+    }
+  });
+  f.addEventListener("submit", (e) => {
+    e.preventDefault();
+    // Si una promoción dejó de valer (ya no es miércoles), se quita antes de enviar
+    const before = cart.length;
+    cart = cart.filter((l) => describe(l));
+    if (cart.length !== before) {
+      saveCart();
+      step = "cart";
+      updateCartUI();
+      return;
+    }
+    const errs = validate(form);
+    const first = Object.keys(errs)[0];
+    if (first) {
+      renderCheckout(body, errs);
+      (first === "fulfillment" ? $('input[name="fulfillment"]:checked') : $(`#f-${first}`))?.focus();
+      return;
+    }
+    sentUrl = whatsappHref(buildOrderMessage(orderNumber(), cartDetails(), cartTotal(), form));
+    window.open(sentUrl, "_blank", "noopener");
+    step = "sent";
+    renderDrawer();
+  });
+}
+
+export function initCart() {
+  $("#open-cart").addEventListener("click", openDrawer);
+  $("#cart-bar-btn").addEventListener("click", openDrawer);
+  $$("[data-close]").forEach((el) => el.addEventListener("click", closeDrawer));
+  $("#drawer-back").addEventListener("click", () => {
+    step = "cart";
+    renderDrawer();
+  });
+  $("#drawer-body").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-qty]");
+    if (!b) return;
+    const line = cart.find((l) => l.key === b.dataset.key);
+    if (!line) return;
+    setQuantity(line.key, line.quantity + Number(b.dataset.qty));
+    // Tras redibujar, el foco vuelve al mismo botón (o al panel si se quitó)
+    const again = $$(`[data-qty="${b.dataset.qty}"]`, $("#drawer-body")).find((x) => x.dataset.key === line.key);
+    (again ?? $("#drawer-panel")).focus();
+  });
+  // Escape cierra; Tab no sale del panel
+  document.addEventListener("keydown", (e) => {
+    if (!drawerOpen) return;
+    if (e.key === "Escape") closeDrawer();
+    if (e.key === "Tab") {
+      const focusables = $$("button:not([disabled]), a[href], input, select, textarea", $("#drawer-panel")).filter((el) => !el.hidden && el.offsetParent);
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === $("#drawer-panel"))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+  // Otra pestaña cambió el pedido
+  window.addEventListener("storage", (e) => {
+    if (e.key === CART_KEY) {
+      cart = loadCart();
+      updateCartUI();
+    }
+  });
+  updateCartUI();
+}
