@@ -85,25 +85,14 @@ const branchHTML = (level) =>
     </li>`,
   ).join("");
 
-const imgTag = (name, alt, w, h, sizes, cls) =>
-  `<img data-img="${name}" sizes="${sizes}" alt="${esc(alt)}" width="${w}" height="${h}" loading="lazy" class="${cls}">`;
-
-const tabs = [["arma", "Arma tu pizza"], ["cat-pizzas", "Sabores"], ["cat-lena", "A la leña"], ...MENU.map((c) => [`cat-${c.id}`, c.label])]
-  .map(([id, label]) => `<a class="tab" href="#${id}">${esc(label)}</a>`)
-  .join("");
-
 const RENDER = {
   carta: () => C.cartaHTML(),
   "carta-index": () => C.cartaIndexHTML(),
   sizes: () => V.sizesShowcaseHTML(),
   branches: () => branchHTML(3),
   "branches-h2": () => branchHTML(2),
-  tabs: () => tabs,
-  builder: () => V.builderHTML(V.DEFAULT_PIZZA, `<img data-img="pizza-pepperoni" sizes="11rem" alt="" width="360" height="360" loading="lazy">`),
   promo: () => V.promoHTML(V.DEFAULT_PROMO, null),
   "promo-notes": () => PROMO.notes.map((n) => `<li>${esc(n)}</li>`).join(""),
-  flavors: () => V.flavorsHTML(),
-  menu: () => V.menuHTML(MENU, imgTag),
 };
 
 /* ---------- 4. Datos estructurados (schema.org) ---------- */
@@ -366,6 +355,8 @@ self.addEventListener("fetch", (e) => {
 );
 
 // Reglas de caché para distintos hostings
+// La carta de prueba ahora es el menú
+write(join(DIST, "_redirects"), "/carta/* /menu/ 301\n");
 write(
   join(DIST, "_headers"),
   `# Netlify / Cloudflare Pages
@@ -384,6 +375,7 @@ write(
     {
       cleanUrls: false,
       trailingSlash: true,
+      redirects: [{ source: "/carta/(.*)", destination: "/menu/", permanent: true }],
       headers: [
         { source: `/${ASSETS}/(.*)`, headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
         { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
@@ -399,6 +391,7 @@ write(
   `# Apache / hosting compartido (cPanel)
 ErrorDocument 404 /404.html
 DirectoryIndex index.html
+Redirect 301 /carta/ /menu/
 
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml text/xml

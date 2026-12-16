@@ -1,8 +1,16 @@
-/* Carta digital: paso de página y ventanita para agregar platillos.
+/* Carta digital (menú): paso de página, buscador y ventanita para armar la pizza o agregar platillos.
    En pantallas grandes se ve como libro abierto (2 páginas); en celular, una página a la vez. */
-import { ITEMS, SIZES, SIZE, FLAVOR, LENA_BY_ID, LENA_SIZES, formatPrice } from "./precios.js";
-import { esc } from "./vistas.js";
+import { ITEMS, formatPrice } from "./precios.js";
+import { esc, normalize, pizzaSheetHTML, updatePizza, DEFAULT_PIZZA } from "./vistas.js";
 import { $, $$, addItem, addPizza } from "./carrito.js";
+import { rerender } from "./arma-pizza.js";
+
+// Enlaces viejos del menú (#arma, #cat-…) → página de la carta
+const ALIAS = {
+  arma: "tamanos", "cat-pizzas": "tamanos", "cat-lena": "lena", "cat-entradas": "entradas", "cat-alitas": "alitas",
+  "cat-hamburguesas": "hamburguesas", "cat-pastas": "pastas-pastas", "cat-ensaladas": "ensaladas",
+  "cat-bebidas": "bebidas-sin-alcohol", "cat-cafeteria": "cafeteria-cafe",
+};
 
 export function initCarta() {
   const book = $("#book");
@@ -15,7 +23,10 @@ export function initCarta() {
   const counter = $("#c-counter");
   const prevBtn = $("#c-prev");
   const nextBtn = $("#c-next");
-  let cur = Math.min(N - 1, Math.max(0, (Number(location.hash.replace("#pagina-", "")) || 1) - 1));
+  const hash = decodeURIComponent(location.hash.slice(1));
+  const startBuild = hash === "arma";
+  const aliasPage = pages.findIndex((p) => p.dataset.id === ALIAS[hash]);
+  let cur = aliasPage >= 0 ? aliasPage : Math.min(N - 1, Math.max(0, (Number(hash.replace(/^pag(ina)?-/, "")) || 1) - 1));
 
   const spreadView = () => Math.ceil(cur / 2); // hojas volteadas en modo libro
   const visible = () => {
@@ -87,7 +98,8 @@ export function initCarta() {
     prevBtn.disabled = atStart;
     nextBtn.disabled = atEnd;
     counter.textContent = show.length === 2 ? `Páginas ${show[0] + 1} y ${show[1] + 1} de ${N}` : `Página ${show[0] + 1} de ${N}`;
-    history.replaceState(null, "", `#pagina-${cur + 1}`);
+    // "#pag-N" no coincide con ningún id: así el navegador no salta hasta el libro
+    history.replaceState(null, "", `#pag-${cur + 1}`);
     // Pestaña de la sección visible
     const ids = show.map((i) => String(i));
     let best = null;
@@ -144,10 +156,69 @@ export function initCarta() {
     }
   });
 
-  // Tocar un platillo abre la ventanita para agregarlo
+  // ---------- Ventanita: armar pizza o agregar platillo ----------
   const sheet = $("#c-sheet");
   const body = $("#c-sheet-body");
-  const root = document.body.dataset.root;
+  const coverImg = $(".cover-pizza", book);
+  const pieImg = coverImg
+    ? `<img src="${coverImg.getAttribute("src") ?? coverImg.dataset.src ?? ""}" srcset="${coverImg.getAttribute("srcset") ?? coverImg.dataset.srcset ?? ""}" sizes="10rem" alt="" width="360" height="360" decoding="async">`
+    : "";
+  let mode = null; // "pizza" | "item"
+  let pz = null; // estado de la pizza
+  let qty = 1;
+  let picking = false;
+  let item = null;
+
+  const qtyHTML = () => `<div class="qty pz-qty" role="group" aria-label="Cantidad">
+      <button type="button" data-qty="-1" aria-label="Uno menos"${qty <= 1 ? " disabled" : ""}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-minus"/></svg></button>
+      <output aria-live="polite">${qty}</output>
+      <button type="button" data-qty="1" aria-label="Uno más"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg></button>
+    </div>`;
+
+  function itemHTML() {
+    const head = `<h2 class="display" id="c-sheet-title">${esc(item.name)}</h2>${item.description ? `<p class="sheet-desc">${esc(item.description)}</p>` : ""}`;
+    if (item.orderable === false) return `${head}<p class="sheet-note">Se sirve solo en sucursal.</p><button type="button" class="btn btn-outline" data-sheet-close>Cerrar</button>`;
+    const v = item.variants.find((x) => x.id === item.sel);
+    const opts =
+      item.variants.length > 1
+        ? `<fieldset class="sheet-opts"><legend class="sr-only">Elige una opción</legend>${item.variants
+            .map(
+              (o) => `<label class="sheet-opt"><input type="radio" name="opt" value="${o.id}"${o.id === item.sel ? " checked" : ""}>
+          <span><b>${esc(o.label)}</b>${o.detail ? `<small>${esc(o.detail)}</small>` : ""}</span><strong>${formatPrice(o.price)}</strong></label>`,
+            )
+            .join("")}</fieldset>`
+        : "";
+    return `${head}${opts}<div class="pz-foot">${qtyHTML()}<button type="submit" class="btn btn-red btn-big">Agregar · <span aria-live="polite">${formatPrice(
+      v.price * qty,
+    )}</span></button></div>`;
+  }
+
+  const scroller = body.parentElement;
+  function draw(active) {
+    const html = mode === "pizza" ? pizzaSheetHTML(pz, { qty, picking, img: pieImg }) : itemHTML();
+    const keep = scroller.scrollTop;
+    rerender(body, `<form class="pz" novalidate>${html}</form>`, active);
+    scroller.scrollTop = keep;
+  }
+  function openSheet() {
+    draw();
+    if (!sheet.open) sheet.showModal();
+    scroller.scrollTop = 0;
+  }
+  function openPizza(flavorId, type) {
+    mode = "pizza";
+    qty = 1;
+    picking = false;
+    pz = { ...DEFAULT_PIZZA, type: type === "lena" ? "lena" : "normal", flavors: flavorId ? [flavorId] : [], extras: [] };
+    openSheet();
+  }
+  function openItem(i) {
+    mode = "item";
+    qty = 1;
+    item = { ...i, sel: i.variants[0].id };
+    openSheet();
+  }
+
   book.addEventListener("click", (e) => {
     if (swiped) return;
     const row = e.target.closest(".c-row");
@@ -155,57 +226,70 @@ export function initCarta() {
     if (row.dataset.item) openItem(ITEMS.get(row.dataset.item));
     else openPizza(row.dataset.flavor, row.dataset.type);
   });
-  sheet.addEventListener("click", (e) => {
-    if (e.target === sheet || e.target.closest("[data-sheet-close]")) sheet.close();
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-build]")) openPizza(null, "normal");
   });
-
-  const radios = (opts) =>
-    `<fieldset class="sheet-opts"><legend class="sr-only">Elige una opción</legend>${opts
-      .map(
-        (o, i) => `<label class="sheet-opt"><input type="radio" name="opt" value="${o.value}"${i === o.checkedIndex || (o.checked ?? i === 0) ? " checked" : ""}>
-        <span><b>${esc(o.label)}</b>${o.detail ? `<small>${esc(o.detail)}</small>` : ""}</span><strong>${formatPrice(o.price)}</strong></label>`,
-      )
-      .join("")}</fieldset>`;
-
-  function show(html, onAdd) {
-    body.innerHTML = html;
-    const form = $("form", body);
-    form?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      onAdd(new FormData(form).get("opt"));
-      sheet.close();
-    });
-    sheet.showModal();
-  }
-
-  function openItem(item) {
-    const head = `<h2 class="display">${esc(item.name)}</h2>${item.description ? `<p class="sheet-desc">${esc(item.description)}</p>` : ""}`;
-    if (item.orderable === false) {
-      show(`${head}<p class="sheet-note">Se sirve solo en sucursal.</p><button type="button" class="btn btn-outline" data-sheet-close>Cerrar</button>`);
+  sheet.addEventListener("click", (e) => {
+    if (e.target === sheet || e.target.closest("[data-sheet-close]")) return sheet.close();
+    const b = e.target.closest("button[type=button]");
+    if (!b) return;
+    if (b.dataset.qty) {
+      qty = Math.max(1, Math.min(20, qty + Number(b.dataset.qty)));
+      draw();
+      $(`[data-qty="${b.dataset.qty}"]`, body)?.focus({ preventScroll: true });
+    } else if ("more" in b.dataset) {
+      picking = true;
+      draw();
+      $("#pz-list .pz-opt", body)?.focus({ preventScroll: true });
+    } else if (b.dataset.add) {
+      pz = updatePizza(pz, "add-flavor", b.dataset.add);
+      picking = false;
+      draw();
+      $(".pz-flavors", body)?.scrollIntoView({ block: "nearest" });
+      ($("[data-more]", body) ?? $("button[type=submit]", body))?.focus({ preventScroll: true });
+    } else if (b.dataset.remove) {
+      pz = updatePizza(pz, "remove-flavor", b.dataset.remove);
+      draw();
+    }
+  });
+  body.addEventListener("change", (e) => {
+    const t = e.target;
+    if (mode === "item") {
+      if (t.name === "opt") item.sel = t.value;
+      draw(t);
       return;
     }
-    const opts = item.variants.length > 1 ? radios(item.variants.map((v) => ({ value: v.id, label: v.label, detail: v.detail, price: v.price }))) : `<input type="hidden" name="opt" value="${item.variants[0].id}"><p class="sheet-price">${formatPrice(item.variants[0].price)}</p>`;
-    show(`${head}<form>${opts}<button type="submit" class="btn btn-red btn-big">Agregar al pedido</button></form>`, (v) => addItem(item.id, v));
-  }
+    if (!["type", "size", "crust", "extra"].includes(t.name)) return;
+    pz = updatePizza(pz, t.name, t.value, t.checked);
+    if (t.name === "type") picking = false;
+    draw(t);
+  });
+  body.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const ok = mode === "pizza" ? addPizza(pz, qty) : addItem(item.id, item.sel, qty);
+    if (ok) sheet.close();
+  });
 
-  function openPizza(id, type) {
-    const lena = type === "lena";
-    const f = lena ? LENA_BY_ID[id] : FLAVOR[id];
-    const sizes = lena ? LENA_SIZES.map((s) => SIZE[s]) : SIZES;
-    const opts = sizes.map((s) => ({
-      value: s.id,
-      label: s.label,
-      detail: `Para ${s.people} ${s.people === 1 ? "persona" : "personas"} · ${s.slices} rebanadas${s.delivery ? "" : " · solo para recoger"}`,
-      price: f.prices[s.id],
-      checked: s.id === "g",
-    }));
-    show(
-      `<h2 class="display">Pizza ${esc(f.name)}${lena ? " a la leña" : ""}</h2>${f.description ? `<p class="sheet-desc">${esc(f.description)}</p>` : ""}
-      <form>${radios(opts)}<button type="submit" class="btn btn-red btn-big">Agregar pizza entera</button></form>
-      <a class="sheet-link" href="${root}menu/?sabor=${encodeURIComponent(f.id)}#arma">Combinar con otro sabor (mitad y mitad)</a>`,
-      (size) => addPizza({ type: lena ? "lena" : "normal", size, flavors: [f.id], crust: false, extras: [] }),
-    );
-  }
+  // ---------- Buscador: salta a la página del platillo ----------
+  const search = $("#c-search");
+  const msg = $("#c-search-msg");
+  const rows = $$(".c-row", book).map((r) => ({ r, text: normalize(r.textContent), page: pages.indexOf(r.closest(".c-page")) }));
+  let tSearch;
+  search?.addEventListener("input", () => {
+    clearTimeout(tSearch);
+    tSearch = setTimeout(() => {
+      const term = normalize(search.value.trim());
+      rows.forEach((x) => x.r.classList.toggle("hit", false));
+      if (term.length < 2) return (msg.textContent = "");
+      const found = rows.filter((x) => x.text.includes(term));
+      if (!found.length) return (msg.textContent = `No encontramos “${search.value.trim()}” en la carta.`);
+      go(found[0].page);
+      found.forEach((x) => x.r.classList.toggle("hit", true));
+      const where = [...new Set(found.map((x) => x.page + 1))];
+      msg.textContent = `${found.length} ${found.length === 1 ? "resultado" : "resultados"} · página${where.length > 1 ? "s" : ""} ${where.join(", ")}`;
+    }, 180);
+  });
 
   apply();
+  if (startBuild) openPizza(null, "normal");
 }

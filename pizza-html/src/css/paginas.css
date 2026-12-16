@@ -77,25 +77,6 @@
   margin-top: 0.75rem;
   color: rgb(251 233 218 / 0.85);
 }
-.price-table {
-  width: 100%;
-  margin-top: 0.5rem;
-  border-collapse: collapse;
-  font-size: 0.8125rem;
-  text-align: center;
-}
-.price-table th {
-  padding: 0.25rem;
-  font-weight: 500;
-  color: rgb(251 233 218 / 0.7);
-}
-.price-table td {
-  padding: 0.25rem;
-  font-family: var(--font-display);
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--cream);
-}
 .price-table-wrap {
   overflow-x: auto;
 }
@@ -139,15 +120,9 @@
     var(--yellow);
   box-shadow: inset 0 0 0 0.25rem #d9822b, 0 6px 14px rgb(0 0 0 / 0.4);
 }
-.size-show .people,
-.size-card .people {
+.size-show .people {
   font-weight: 600;
   color: var(--cream);
-}
-.price-table th small {
-  display: block;
-  font-size: 0.6875rem;
-  color: rgb(251 233 218 / 0.55);
 }
 .size-show h3 {
   font-size: 1.5rem;
@@ -278,11 +253,6 @@ html {
   :root {
     --hh: 4rem;
   }
-}
-
-.search-row {
-  margin-top: 1.5rem;
-  max-width: 28rem;
 }
 .section-sub {
   margin-top: 3rem;

@@ -8,7 +8,7 @@ src/
   pages/           ← una página por archivo: index, menu, promociones, sucursales, nosotros, 404
   partials/        ← piezas repetidas: <head>, encabezado, pie de página y carrito
   css/             ← estilos por tema (main.css los une)
-  js/              ← carrito, arma tu pizza y menú
+  js/              ← carrito, carta digital (menú con paso de página y armador de pizza) y 2x1
   img/, fonts/     ← imágenes WebP en 2 tamaños y fuentes locales
 build.mjs          ← arma dist/ a partir de src/
 dist/              ← el sitio terminado (esto es lo que se sube al hosting)
@@ -21,6 +21,8 @@ dist/              ← el sitio terminado (esto es lo que se sube al hosting)
 3. Clic derecho en `dist/index.html` → **Open with Live Server**.
 
 Las páginas son `dist/index.html`, `dist/menu/`, `dist/promociones/`, `dist/sucursales/` y `dist/nosotros/`.
+
+El menú (`/menu/`) es una carta digital: se pasa la página con flechas o deslizando, y al tocar un sabor se abre el armador. Ahí se elige el tamaño (con personas y rebanadas), se combinan sabores (mitad y mitad, o 3 en la fiestera), se agregan orilla o extras y la cantidad. Las páginas de la carta están en `src/js/carta-vista.js` y el armador en `src/js/vistas.js` (`pizzaSheetHTML`) y `src/js/carta.js`.
 Ábrelas con Live Server y no con doble clic: las ligas entre páginas y la caché sin conexión necesitan un servidor.
 
 ## Cambiar precios, sabores o textos

@@ -1,8 +1,7 @@
 /* Arranque: cada función revisa si su sección existe en la página actual */
 import { SITE, isOpenNow, isPromoDay, isPromoSeason, whatsappHref } from "./precios.js";
 import { $, $$, initCart } from "./carrito.js";
-import { initMenu } from "./menu.js";
-import { initBuilder, initPromo } from "./arma-pizza.js";
+import { initPromo } from "./arma-pizza.js";
 import { initCarta } from "./carta.js";
 
 function initStatus() {
@@ -23,8 +22,6 @@ function initStatus() {
 
 initStatus();
 initCart();
-initMenu();
-initBuilder();
 initPromo();
 initCarta();
 

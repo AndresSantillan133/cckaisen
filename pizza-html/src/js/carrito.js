@@ -82,20 +82,21 @@ const cartCount = () => cart.reduce((s, l) => s + l.quantity, 0);
 const cartTotal = () => cartDetails().reduce((s, l) => s + l.lineTotal, 0);
 const hasPickupOnly = () => cartDetails().some((l) => l.pickupOnly);
 
-export function addLine(line) {
+export function addLine(line, qty = 1) {
+  const n = Math.max(1, Math.min(Math.floor(qty) || 1, MAX_QTY));
   const l = { ...line, key: keyOf(line) };
   const d = describe(l);
   if (!d) return false;
   const found = cart.find((x) => x.key === l.key);
-  if (found) found.quantity = Math.min(found.quantity + 1, MAX_QTY);
-  else cart.push({ ...l, quantity: 1 });
+  if (found) found.quantity = Math.min(found.quantity + n, MAX_QTY);
+  else cart.push({ ...l, quantity: n });
   saveCart();
   updateCartUI();
-  showToast(`Agregado: ${d.name}`);
+  showToast(`Agregado: ${n > 1 ? n + " × " : ""}${d.name}`);
   return true;
 }
-export const addItem = (itemId, variantId) => addLine({ kind: "item", itemId, variantId });
-export const addPizza = (cfg) => addLine({ kind: "pizza", cfg: cleanPizza(cfg) });
+export const addItem = (itemId, variantId, qty) => addLine({ kind: "item", itemId, variantId }, qty);
+export const addPizza = (cfg, qty) => addLine({ kind: "pizza", cfg: cleanPizza(cfg) }, qty);
 export const addPromo = (cfg) => addLine({ kind: "promo", cfg: cleanPromo(cfg) });
 
 function setQuantity(key, qty) {

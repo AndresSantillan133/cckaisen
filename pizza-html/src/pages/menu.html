@@ -4,39 +4,40 @@
   "path": "menu/",
   "title": "Menú y precios · Pizzas, alitas y hamburguesas | Irma & Giuseppe Pizza Uruapan",
   "ogTitle": "Menú de Irma & Giuseppe Pizza con precios",
-  "description": "Precios de pizzas en 6 tamaños, de individual a fiestera, más pizzas a la leña, alitas, hamburguesas, pastas, bebidas y postres. Arma tu pizza mitad y mitad y pide por WhatsApp.",
+  "description": "Hojea nuestra carta: pizzas en 6 tamaños, de individual a fiestera, pizzas a la leña, alitas, hamburguesas, pastas, bebidas y postres. Arma tu pizza mitad y mitad y pide por WhatsApp.",
   "breadcrumb": "Menú",
   "jsonld": ["menu", "breadcrumb"]
 }
 -->
-<div class="wrap page-head">
+<div class="wrap carta-head">
   <h1 class="display">Menú y precios</h1>
-  <p class="lead">Arma tu pizza con 1, 2 o 3 sabores según el tamaño, agrega entradas y bebidas, y envía tu pedido por WhatsApp.</p>
-  <p class="carta-link"><a href="{{root}}carta/" class="btn btn-outline">Ver la carta digital (prueba)</a></p>
-  <div class="search-row">
-    <label class="search">
-      <span class="sr-only">Buscar en el menú</span>
+  <p>Pasa la página con las flechas o deslizando. Toca un sabor para armar tu pizza (entera o mitad y mitad) o un platillo para agregarlo a tu pedido.</p>
+  <div class="carta-actions">
+    <button type="button" class="btn btn-red" data-build>
+      <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg> Arma tu pizza mitad y mitad
+    </button>
+    <label class="search carta-search">
+      <span class="sr-only">Buscar en la carta</span>
       <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
-      <input type="search" id="search" placeholder="Buscar: pastor, alitas, malteada…" autocomplete="off" />
-      <button type="button" class="search-clear" id="search-clear" aria-label="Borrar búsqueda" hidden>
-        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x" /></svg>
-      </button>
+      <input type="search" id="c-search" placeholder="Buscar: pastor, alitas, malteada…" autocomplete="off" />
     </label>
+  </div>
+  <p class="c-search-msg" id="c-search-msg" role="status"></p>
+  <nav class="tabs carta-tabs" aria-label="Secciones de la carta"><div class="wrap">{{render:carta-index}}</div></nav>
+</div>
+
+<div class="carta-stage">
+  <div class="book" id="book">{{render:carta}}</div>
+  <div class="carta-controls">
+    <button type="button" class="icon-btn" id="c-prev" aria-label="Página anterior"><svg class="icon" aria-hidden="true"><use href="#i-back" /></svg></button>
+    <p id="c-counter" aria-live="polite">Página 1</p>
+    <button type="button" class="icon-btn" id="c-next" aria-label="Página siguiente"><svg class="icon flip" aria-hidden="true"><use href="#i-back" /></svg></button>
   </div>
 </div>
 
-<nav class="tabs" aria-label="Secciones del menú">
-  <div class="wrap" id="tabs">{{render:tabs}}</div>
-</nav>
-
-<section class="wrap builder-section" id="arma" aria-labelledby="arma-title">
-  <h2 id="arma-title" class="display tape">Arma tu pizza</h2>
-  <p class="cat-lead">Elige tipo, tamaño y sabores. Si combinas, se cobra el precio del sabor más caro.</p>
-  <form class="builder" id="builder" novalidate>{{render:builder}}</form>
-</section>
-
-<div class="wrap menu" id="menu-list">
-  {{render:flavors}}
-  {{render:menu}}
-  <p class="empty" id="menu-empty" hidden>No encontramos “<span id="empty-term"></span>”. Prueba con otra palabra o <button type="button" class="link" id="show-all">ve todo el menú</button>.</p>
-</div>
+<dialog class="sheet" id="c-sheet" aria-labelledby="c-sheet-title">
+  <div class="sheet-in">
+    <button type="button" class="icon-btn sheet-x" data-sheet-close aria-label="Cerrar"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
+    <div id="c-sheet-body"></div>
+  </div>
+</dialog>

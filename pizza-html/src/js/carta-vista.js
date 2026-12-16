@@ -1,4 +1,4 @@
-/* Carta digital (prueba): las páginas del menú impreso, con precios de precios.js.
+/* Carta digital (página de menú): las páginas del menú impreso, con precios de precios.js.
    build.mjs la escribe en el HTML; carta.js le da el paso de página. */
 import { SIZES, SIZE, PIZZA_LINES, FLAVORS, LENA, LENA_SIZES, PROMO, PROMO_FLAVORS, MENU, BRANCHES, SITE, formatPrice, telHref } from "./precios.js";
 import { esc } from "./vistas.js";
@@ -25,7 +25,7 @@ function itemRow(i) {
 }
 function flavorRow(f, type) {
   return `<li><button type="button" class="c-row" data-flavor="${f.id}" data-type="${type}" aria-label="Pizza ${esc(f.name)}, elegir tamaño">
-    <span class="c-name">${esc(f.name)}</span><span class="c-dots"></span>${plus}
+    <span class="c-name">${esc(f.name)}</span><span class="c-dots"></span><span class="c-price"><small>desde</small> ${$p(Math.min(...Object.values(f.prices)))}</span>${plus}
     ${f.description ? `<small class="c-desc">${esc(f.description)}</small>` : ""}
   </button></li>`;
 }
@@ -62,7 +62,7 @@ export function cartaPages() {
       "Pizzas",
       `<h3 class="c-label">Elige tu tamaño</h3>
       <ul class="c-sizes">${SIZES.map(
-        (x) => `<li><b>${x.label}</b><span>Para ${people(x)} · ${x.slices} rebanadas${x.rect ? " (rectangular, en cuadros)" : ""}</span><em>${
+        (x) => `<li><b>${x.label}</b><span>Para ${people(x)} · ${x.slices} ${x.rect ? "cuadros · rectangular" : "rebanadas"}</span><em>${
           x.maxFlavors === 1 ? "1 sabor" : `Hasta ${x.maxFlavors} sabores`
         }${x.delivery ? "" : " · solo para recoger"}</em></li>`,
       ).join("")}</ul>
@@ -70,7 +70,7 @@ export function cartaPages() {
       <p class="c-text">Combina sabores en la misma pizza: se cobra el precio del sabor más caro.</p>
       <p class="c-note">Orilla de queso: mediana ${$p(SIZE.m.crust)}, grande ${$p(SIZE.g.crust)}, familiar ${$p(SIZE.f.crust)}.</p>
       <p class="c-note">Ingrediente extra: ${SIZES.map((s) => `${s.label.toLowerCase()} ${$p(s.extra)}`).join(", ")}. Camarón, carne deshebrada, arrachera, pollo, pastor y pulpo cuentan doble.</p>
-      <p class="c-tip">Toca un sabor o platillo para agregarlo a tu pedido.</p>`,
+      <button type="button" class="c-btn" data-build>Arma tu pizza mitad y mitad</button>`,
     ),
   );
 
@@ -163,7 +163,7 @@ export function cartaHTML() {
   const leaves = [];
   for (let i = 0; i < P.length; i += 2) {
     const face = (p, n, side) =>
-      `<section class="c-page ${side}" id="pagina-${n + 1}" data-page="${n}" aria-label="Página ${n + 1} de ${P.length}: ${esc(p.title)}">${p.html}<span class="c-num" aria-hidden="true">${n + 1}</span></section>`;
+      `<section class="c-page ${side}" id="pagina-${n + 1}" data-page="${n}" data-id="${p.id}" style="z-index:${P.length - n}" aria-label="Página ${n + 1} de ${P.length}: ${esc(p.title)}">${p.html}<span class="c-num" aria-hidden="true">${n + 1}</span></section>`;
     leaves.push(`<div class="leaf">${face(P[i], i, "front")}${face(P[i + 1], i + 1, "back")}</div>`);
   }
   return leaves.join("");
