@@ -266,7 +266,7 @@
 
 /* Alto del encabezado: en celular lleva una segunda fila con la navegación */
 :root {
-  --hh: 6.75rem;
+  --hh: 8.125rem;
 }
 html {
   scroll-padding-top: calc(var(--hh) + 3.75rem);

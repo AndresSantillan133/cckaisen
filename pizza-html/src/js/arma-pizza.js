@@ -1,5 +1,5 @@
 /* Arma tu pizza (mitad y mitad) y el armador del 2x1 de los miércoles */
-import { LENA_SIZES, isPromoDay } from "./precios.js";
+import { LENA_SIZES, FLAVOR, LENA_BY_ID, isPromoDay } from "./precios.js";
 import { builderHTML, promoHTML, DEFAULT_PIZZA, DEFAULT_PROMO, maxFlavors } from "./vistas.js";
 import { $, $$, addPizza, addPromo } from "./carrito.js";
 
@@ -16,6 +16,12 @@ export function initBuilder() {
   const pieImg = $(".pie img", form)?.outerHTML ?? "";
   let s = { ...DEFAULT_PIZZA, flavors: [], extras: [] };
   const draw = (active) => rerender(form, builderHTML(s, pieImg), active);
+  // Viene de la carta digital con un sabor elegido
+  const pre = new URLSearchParams(location.search).get("sabor");
+  if (pre && (FLAVOR[pre] || LENA_BY_ID[pre])) {
+    s = { ...s, type: LENA_BY_ID[pre] ? "lena" : "normal", flavors: [pre] };
+    draw();
+  }
 
   form.addEventListener("change", (e) => {
     const t = e.target;

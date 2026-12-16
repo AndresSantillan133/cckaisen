@@ -1,0 +1,32 @@
+<!--page
+{
+  "id": "carta",
+  "path": "carta/",
+  "title": "Carta digital (prueba) | Irma & Giuseppe Pizza",
+  "ogTitle": "Carta digital de Irma & Giuseppe Pizza",
+  "description": "Hojea la carta de Irma & Giuseppe Pizza página por página y agrega tus platillos al pedido.",
+  "breadcrumb": "Carta digital",
+  "noindex": true
+}
+-->
+<div class="wrap carta-head">
+  <h1 class="display">Carta digital</h1>
+  <p>Pasa la página con las flechas o deslizando. Toca un platillo para agregarlo a tu pedido.</p>
+  <nav class="tabs carta-tabs" aria-label="Secciones de la carta"><div class="wrap">{{render:carta-index}}</div></nav>
+</div>
+
+<div class="carta-stage">
+  <div class="book" id="book">{{render:carta}}</div>
+  <div class="carta-controls">
+    <button type="button" class="icon-btn" id="c-prev" aria-label="Página anterior"><svg class="icon" aria-hidden="true"><use href="#i-back" /></svg></button>
+    <p id="c-counter" aria-live="polite">Página 1 de 16</p>
+    <button type="button" class="icon-btn" id="c-next" aria-label="Página siguiente"><svg class="icon flip" aria-hidden="true"><use href="#i-back" /></svg></button>
+  </div>
+</div>
+
+<dialog class="sheet" id="c-sheet" aria-labelledby="c-sheet-title">
+  <div class="sheet-in">
+    <button type="button" class="icon-btn" data-sheet-close aria-label="Cerrar"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
+    <div id="c-sheet-body"></div>
+  </div>
+</dialog>

@@ -19,6 +19,7 @@ const ASSETS = "assets";
 
 const P = await import(pathToFileURL(join(SRC, "js/precios.js")).href);
 const V = await import(pathToFileURL(join(SRC, "js/vistas.js")).href);
+const C = await import(pathToFileURL(join(SRC, "js/carta-vista.js")).href);
 const { SITE, BRANCHES, MENU, PIZZA_LINES, FLAVORS, LENA, LENA_SIZES, SIZES, SIZE, PROMO, formatPrice, telHref, mapsHref } = P;
 
 const hash = (buf) => createHash("sha256").update(buf).digest("hex").slice(0, 10);
@@ -92,6 +93,8 @@ const tabs = [["arma", "Arma tu pizza"], ["cat-pizzas", "Sabores"], ["cat-lena",
   .join("");
 
 const RENDER = {
+  carta: () => C.cartaHTML(),
+  "carta-index": () => C.cartaIndexHTML(),
   sizes: () => V.sizesShowcaseHTML(),
   branches: () => branchHTML(3),
   "branches-h2": () => branchHTML(2),
