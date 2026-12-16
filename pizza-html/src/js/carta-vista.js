@@ -31,13 +31,72 @@ function flavorRow(f, type) {
 }
 const priceBox = (prices, ids) =>
   `<dl class="c-box">${ids.map((id) => `<div><dt>${SIZE[id].label} <small>${people(SIZE[id])}</small></dt><dd>${$p(prices[id])}</dd></div>`).join("")}</dl>`;
-const groupBlock = (g, showTitle) =>
-  `${showTitle ? `<h3 class="c-label">${esc(g.title)}</h3>` : ""}${g.subtitle ? `<p class="c-sub">${esc(g.subtitle)}</p>` : ""}
-  <ul class="c-list">${g.items.map(itemRow).join("")}</ul>${(g.notes ?? []).map((n) => `<p class="c-note">${esc(n)}</p>`).join("")}`;
+// ---------- Reparto en páginas ----------
+// Cada bloque tiene un "peso" aproximado (en renglones). Las secciones largas se parten
+// en varias páginas para que la letra se pueda ver grande sin que nada se corte.
+export const BUDGET = 18;
+const lines = (text, perLine) => Math.ceil(String(text ?? "").length / perLine);
+const W = {
+  item: (i) => 1.15 + (i.description ? 0.75 * lines(i.description, 46) : 0) + (i.variants.length > 1 ? 1.1 * lines(i.variants.map((v) => v.label + " $000").join("  "), 52) : 0),
+  flavor: (f) => 1.2 + (f.description ? 0.8 * lines(f.description, 40) : 0),
+  label: 1.6,
+  sub: (t) => 0.85 * lines(t, 48),
+  note: (t) => 0.7 * lines(t, 58),
+};
+const TITLE = 2.4;
+const PHOTO = 1.6;
 
-function page(id, title, body, extra = "") {
-  return { id, title, html: `<div class="c-inner">${title ? `<h2 class="c-title">${esc(title)}</h2>` : ""}${body}</div>${extra}` };
+const block = (w, html, kind = "") => ({ w, html, kind });
+const liBlock = (w, html) => block(w, html, "li");
+const keepNext = (b) => ({ ...b, keepNext: true }); // no se queda solo al final de la página
+
+/** Reparte bloques en páginas. head: bloque que se repite arriba de cada página (p. ej. la caja de precios). */
+function pack(id, title, blocks, { head = null, photo = "" } = {}) {
+  const pages = [];
+  let cur = [];
+  let used = 0;
+  const base = () => TITLE + (head ? head.w : 0) + (photo && pages.length === 0 ? PHOTO : 0);
+  const flush = () => {
+    if (cur.length) pages.push(cur);
+    cur = [];
+    used = 0;
+  };
+  blocks.forEach((b, i) => {
+    const need = b.w + (b.keepNext && blocks[i + 1] ? blocks[i + 1].w : 0);
+    if (cur.length && base() + used + need > BUDGET) flush();
+    cur.push(b);
+    used += b.w;
+  });
+  flush();
+  return pages.map((bs, k) => {
+    // Junta los renglones seguidos en una sola lista
+    let html = head ? head.html : "";
+    let open = false;
+    for (const b of bs) {
+      if (b.kind === "li" && !open) (html += `<ul class="c-list">`), (open = true);
+      if (b.kind !== "li" && open) (html += `</ul>`), (open = false);
+      html += b.html;
+    }
+    if (open) html += `</ul>`;
+    const more = pages.length > 1 ? (k === 0 ? `<p class="c-more">Sigue en la página siguiente →</p>` : "") : "";
+    return page(k ? `${id}-${k + 1}` : id, title, html + more, k === 0 ? photo : "", k > 0 ? title : null);
+  });
 }
+
+function page(id, title, body, extra = "", contTitle = null) {
+  return {
+    id,
+    title: contTitle ? `${contTitle} (continuación)` : title,
+    html: `<div class="c-inner">${title ? `<h2 class="c-title">${esc(title)}</h2>` : ""}${body}</div>${extra}`,
+  };
+}
+
+const groupBlocks = (g, showTitle) => [
+  ...(showTitle ? [keepNext(block(W.label, `<h3 class="c-label">${esc(g.title)}</h3>`))] : []),
+  ...(g.subtitle ? [keepNext(block(W.sub(g.subtitle), `<p class="c-sub">${esc(g.subtitle)}</p>`))] : []),
+  ...g.items.map((i) => liBlock(W.item(i), itemRow(i))),
+  ...(g.notes ?? []).map((n) => block(W.note(n), `<p class="c-note">${esc(n)}</p>`)),
+];
 
 export function cartaPages() {
   const line = (id) => PIZZA_LINES.find((l) => l.id === id);
@@ -56,103 +115,132 @@ export function cartaPages() {
       <p class="cover-hint">Desliza o usa las flechas para pasar la página →</p></div>`,
   });
 
+  // Tamaños: personas, rebanadas y cuántos sabores lleva cada uno
   P.push(
-    page(
-      "tamanos",
-      "Pizzas",
-      `<h3 class="c-label">Elige tu tamaño</h3>
-      <ul class="c-sizes">${SIZES.map(
-        (x) => `<li><b>${x.label}</b><span>Para ${people(x)} · ${x.slices} ${x.rect ? "cuadros · rectangular" : "rebanadas"}</span><em>${
-          x.maxFlavors === 1 ? "1 sabor" : `Hasta ${x.maxFlavors} sabores`
-        }${x.delivery ? "" : " · solo para recoger"}</em></li>`,
-      ).join("")}</ul>
-      <h3 class="c-label">Mitad y mitad</h3>
-      <p class="c-text">Combina sabores en la misma pizza: se cobra el precio del sabor más caro.</p>
-      <p class="c-note">Orilla de queso: mediana ${$p(SIZE.m.crust)}, grande ${$p(SIZE.g.crust)}, familiar ${$p(SIZE.f.crust)}.</p>
-      <p class="c-note">Ingrediente extra: ${SIZES.map((s) => `${s.label.toLowerCase()} ${$p(s.extra)}`).join(", ")}. Camarón, carne deshebrada, arrachera, pollo, pastor y pulpo cuentan doble.</p>
-      <button type="button" class="c-btn" data-build>Arma tu pizza mitad y mitad</button>`,
-    ),
+    ...pack("tamanos", "Pizzas", [
+      keepNext(block(W.label, `<h3 class="c-label">Elige tu tamaño</h3>`)),
+      ...SIZES.map((x) =>
+        block(
+          1.55,
+          `<div class="c-size"><b>${x.label}</b><span>Para ${people(x)} · ${x.slices} ${x.rect ? "cuadros · rectangular" : "rebanadas"}</span><em>${
+            x.maxFlavors === 1 ? "1 sabor" : `Hasta ${x.maxFlavors} sabores`
+          }${x.delivery ? "" : " · solo para recoger"}</em></div>`,
+        ),
+      ),
+    ]),
+  );
+  P.push(
+    ...pack("mitad", "Mitad y mitad", [
+      block(W.sub("x".repeat(110)), `<p class="c-text">Combina sabores en la misma pizza: mitad y mitad en mediana, grande y familiar, o hasta 3 sabores en la fiestera. Se cobra el precio del sabor más caro.</p>`),
+      keepNext(block(W.label, `<h3 class="c-label">Orilla de queso</h3>`)),
+      block(1.3, `<p class="c-text">Mediana ${$p(SIZE.m.crust)} · grande ${$p(SIZE.g.crust)} · familiar ${$p(SIZE.f.crust)}</p>`),
+      keepNext(block(W.label, `<h3 class="c-label">Ingrediente extra</h3>`)),
+      block(2.4, `<dl class="c-box c-box-sm">${SIZES.map((s) => `<div><dt>${s.label}</dt><dd>${$p(s.extra)}</dd></div>`).join("")}</dl>`),
+      block(1.5, `<p class="c-note">Camarón, carne deshebrada, arrachera, pollo, pastor y pulpo cuentan doble.</p>`),
+      block(2.2, `<button type="button" class="c-btn" data-build>Arma tu pizza</button>`),
+    ], { photo: `${blob("b-br")}${img("pizza-pastor", "Pizza al pastor con piña y cebolla", 360, 360, "ph-br")}` }),
   );
 
-  const pizzaPage = (id, photo) =>
-    page(
+  const pizzaPages = (id, photo) =>
+    pack(
       id,
       `Pizzas ${line(id).title}`,
-      `${priceBox(line(id).prices, allIds)}<ul class="c-list">${flavorsOf(id).map((f) => flavorRow(f, "normal")).join("")}</ul>`,
-      photo,
+      flavorsOf(id).map((f) => liBlock(W.flavor(f), flavorRow(f, "normal"))),
+      { head: block(4.4, priceBox(line(id).prices, allIds)), photo },
     );
-  P.push(pizzaPage("clasicas", `${blob("b-br")}${img("pizza-mexicana", "Pizza mexicana con chorizo y rajas de jalapeño", 360, 360, "ph-br")}`));
-  P.push(pizzaPage("especialidades", `${blob("b-br")}${img("pizza-pastor", "Pizza al pastor con piña y cebolla", 360, 360, "ph-br")}`));
-  P.push(pizzaPage("gourmet", `${blob("b-br")}${img("pizza-pepperoni", "Pizza recién horneada con queso gratinado", 640, 640, "ph-br")}`));
+  P.push(...pizzaPages("clasicas", `${blob("b-br")}${img("pizza-mexicana", "Pizza mexicana con chorizo y rajas de jalapeño", 360, 360, "ph-br")}`));
+  P.push(...pizzaPages("especialidades", `${blob("b-br")}${img("pizza-pastor", "Pizza al pastor con piña y cebolla", 360, 360, "ph-br")}`));
+  P.push(...pizzaPages("gourmet", `${blob("b-br")}${img("pizza-pepperoni", "Pizza recién horneada con queso gratinado", 640, 640, "ph-br")}`));
 
   P.push(
-    page(
+    ...pack(
       "lena",
       "A la leña",
-      `<p class="c-sub">Horneadas en nuestro horno de leña. Hasta 2 sabores; se cobra el más caro.</p>
-      ${priceBox(LENA[0].prices, LENA_SIZES)}
-      <p class="c-note">Mediterránea: ${LENA_SIZES.map((s) => `${SIZE[s].label.toLowerCase()} ${$p(LENA[1].prices[s])}`).join(", ")}.</p>
-      <ul class="c-list">${LENA.map((f) => flavorRow(f, "lena")).join("")}</ul>`,
-      `${blob("b-br")}${img("pizza-veggie", "Pizza veggie a la leña con aceitunas y tomate", 360, 360, "ph-br")}`,
+      [
+        block(W.sub("x".repeat(70)), `<p class="c-sub">Horneadas en nuestro horno de leña. Hasta 2 sabores; se cobra el más caro.</p>`),
+        block(1, `<p class="c-note">Mediterránea: ${LENA_SIZES.map((s) => `${SIZE[s].label.toLowerCase()} ${$p(LENA[1].prices[s])}`).join(", ")}.</p>`),
+        ...LENA.map((f) => liBlock(W.flavor(f), flavorRow(f, "lena"))),
+      ],
+      { head: block(2, priceBox(LENA[0].prices, LENA_SIZES)), photo: `${blob("b-br")}${img("pizza-veggie", "Pizza veggie a la leña con aceitunas y tomate", 360, 360, "ph-br")}` },
     ),
   );
 
   P.push(
-    page(
+    ...pack(
       "promociones",
       "Promociones",
-      `<h3 class="c-label">Miércoles 2×1 en clásicas</h3>
-      <div class="c-promo">${Object.values(PROMO.sizes).map((s) => `<p><span>${esc(s.label)}</span><b>${$p(s.price)}</b></p>`).join("")}</div>
-      <p class="c-text">Sabores: ${PROMO_FLAVORS.map((f) => esc(f.name)).join(", ")}.</p>
-      ${PROMO.notes.map((n) => `<p class="c-note">${esc(n)}</p>`).join("")}
-      <a class="c-btn" href="{{root}}promociones/">Pide tu 2×1 aquí</a>`,
-      `${blob("b-br")}${img("papas", "Canasta de papas a la francesa", 600, 381, "ph-br wide")}`,
+      [
+        keepNext(block(W.label, `<h3 class="c-label">Miércoles 2×1 en clásicas</h3>`)),
+        block(3.4, `<div class="c-promo">${Object.values(PROMO.sizes).map((s) => `<p><span>${esc(s.label)}</span><b>${$p(s.price)}</b></p>`).join("")}</div>`),
+        block(W.sub("Sabores: " + PROMO_FLAVORS.map((f) => f.name).join(", ")), `<p class="c-text">Sabores: ${PROMO_FLAVORS.map((f) => esc(f.name)).join(", ")}.</p>`),
+        ...PROMO.notes.map((n) => block(W.note(n), `<p class="c-note">${esc(n)}</p>`)),
+        block(2.2, `<a class="c-btn" href="{{root}}promociones/">Pide tu 2×1 aquí</a>`),
+      ],
+      { photo: `${blob("b-br")}${img("papas", "Canasta de papas a la francesa", 600, 381, "ph-br wide")}` },
     ),
   );
 
-  const catPage = (id, photo, groups) => {
+  const catPages = (id, photo, groups) => {
     const c = cat(id);
     const list = groups ? c.groups.filter((g) => groups.includes(g.id)) : c.groups;
     const title = groups && list.length === 1 ? list[0].title : c.label;
-    return page(`${id}${groups ? "-" + groups.join("-") : ""}`, title, list.map((g) => groupBlock(g, list.length > 1)).join(""), photo);
+    return pack(`${id}${groups ? "-" + groups.join("-") : ""}`, title, list.flatMap((g) => groupBlocks(g, list.length > 1)), { photo });
   };
-  P.push(catPage("entradas", `${blob("b-br")}${img("papas", "Papas a la francesa con sal y paprika", 600, 381, "ph-br wide")}`));
-  P.push(catPage("alitas", `${blob("b-br")}${img("alitas", "Alitas bañadas en salsa BBQ", 560, 400, "ph-br wide")}`));
-  P.push(catPage("hamburguesas", `${blob("b-br")}${img("hamburguesa", "Hamburguesa con queso y papas", 697, 455, "ph-br wide")}`));
+  P.push(...catPages("entradas", `${blob("b-br")}${img("papas", "Papas a la francesa con sal y paprika", 600, 381, "ph-br wide")}`));
+  P.push(...catPages("alitas", `${blob("b-br")}${img("alitas", "Alitas bañadas en salsa BBQ", 560, 400, "ph-br wide")}`));
+  P.push(...catPages("hamburguesas", `${blob("b-br")}${img("hamburguesa", "Hamburguesa con queso y papas", 697, 455, "ph-br wide")}`));
 
   const salad = cat("ensaladas").groups[0];
   P.push(
-    page(
-      "ensaladas",
-      "Ensaladas",
-      `<p class="c-sub">${esc(salad.subtitle)}</p><ul class="c-list">${salad.items.map(itemRow).join("")}</ul>
-      <ol class="c-steps">${salad.options.map((o) => `<li><b>${esc(o.title.replace(/^\d+\.\s*/, ""))}</b> ${o.values.map(esc).join(", ")}</li>`).join("")}</ol>
-      ${(salad.notes ?? []).map((n) => `<p class="c-note">${esc(n)}</p>`).join("")}`,
-    ),
+    ...pack("ensaladas", "Ensaladas", [
+      ...(salad.subtitle ? [block(W.sub(salad.subtitle), `<p class="c-sub">${esc(salad.subtitle)}</p>`)] : []),
+      ...salad.items.map((i) => liBlock(W.item(i), itemRow(i))),
+      keepNext(block(W.label, `<h3 class="c-label">Ármala en 5 pasos</h3>`)),
+      ...salad.options.map((o) =>
+        block(
+          0.75 + 0.7 * lines(o.values.join(", "), 50),
+          `<p class="c-step"><b>${esc(o.title.replace(/^\d+\.\s*/, ""))}</b> ${o.values.map(esc).join(", ")}</p>`,
+        ),
+      ),
+      ...(salad.notes ?? []).map((n) => block(W.note(n), `<p class="c-note">${esc(n)}</p>`)),
+    ]),
   );
-  P.push(catPage("pastas", `${blob("b-br")}${img("pasta-carbonara", "Fetuccini a la carbonara", 700, 719, "ph-br")}`, ["pastas"]));
-  P.push(catPage("pastas", "", ["calzones"]));
-  P.push(catPage("bebidas", "", ["sin-alcohol"]));
-  P.push(catPage("bebidas", "", ["con-alcohol"]));
-  P.push(catPage("cafeteria", "", ["cafe"]));
-  P.push(catPage("cafeteria", "", ["postres"]));
+  P.push(...catPages("pastas", `${blob("b-br")}${img("pasta-carbonara", "Fetuccini a la carbonara", 700, 719, "ph-br")}`, ["pastas"]));
+  P.push(...catPages("pastas", "", ["calzones"]));
+  P.push(...catPages("bebidas", "", ["sin-alcohol"]));
+  P.push(...catPages("bebidas", "", ["con-alcohol"]));
+  P.push(...catPages("cafeteria", "", ["cafe"]));
+  P.push(...catPages("cafeteria", "", ["postres"]));
 
-  P.push({
-    id: "contraportada",
-    title: "Contraportada",
-    html: `<div class="c-inner c-back">
-      <img data-img="logo" sizes="7rem" alt="" width="192" height="178" class="back-logo">
-      <h2 class="c-label">Nuestra mezcla de quesos</h2>
+  const back = [
+    {
+      id: "nosotros",
+      title: "Nuestra receta",
+      html: `<div class="c-inner c-back">
+      <h2 class="c-title">Nuestra receta</h2>
+      <h3 class="c-label">La mezcla de quesos</h3>
       <p class="c-text">Todo lo gratinado lleva nuestra mezcla de gouda, cheddar, mozzarella y Oaxaca, con su toque mexicano.</p>
-      <h2 class="c-label">Nuestra masa</h2>
+      <h3 class="c-label">La masa</h3>
       <p class="c-text">La hacemos todos los días: masa integral con ingredientes de la mejor calidad.</p>
+      <h3 class="c-label">El horno de leña</h3>
+      <p class="c-text">Nuestras pizzas a la leña se hornean a fuego directo, como en Italia.</p>
+    </div>${blob("b-br")}${img("pizza-veggie", "Pizza recién salida del horno de leña", 360, 360, "ph-br")}`,
+    },
+    {
+      id: "contraportada",
+      title: "Contraportada",
+      html: `<div class="c-inner c-back">
+      <img data-img="logo" sizes="7rem" alt="" width="192" height="178" class="back-logo">
       <h2 class="c-label">Sucursales</h2>
       <ul class="c-branches">${BRANCHES.map(
         (b) => `<li><b>${esc(b.name)}</b> ${esc(b.address)} · <a href="${telHref(b.phones[0])}">${b.phones[0]}</a></li>`,
       ).join("")}</ul>
       <p class="c-note">Lunes a domingo, 1:00 a 10:00 pm. Precios sujetos a cambio sin previo aviso.</p>
     </div>`,
-  });
+    },
+  ];
+  // El libro necesita un número par de páginas: la hoja de la receta solo entra si hace falta
+  P.push(...(P.length % 2 ? [back[1]] : back));
   if (P.length % 2) throw new Error("La carta debe tener un número par de páginas");
   return P;
 }
@@ -173,7 +261,7 @@ export function cartaHTML() {
 export function cartaIndexHTML() {
   const P = cartaPages();
   const want = [
-    ["tamanos", "Tamaños"], ["clasicas", "Clásicas"], ["especialidades", "Especialidades"], ["gourmet", "Gourmet"], ["lena", "Leña"],
+    ["tamanos", "Tamaños"], ["mitad", "Mitad y mitad"], ["clasicas", "Clásicas"], ["especialidades", "Especialidades"], ["gourmet", "Gourmet"], ["lena", "Leña"],
     ["promociones", "2×1"], ["entradas", "Entradas"], ["alitas", "Alitas"], ["hamburguesas", "Hamburguesas"], ["ensaladas", "Ensaladas"],
     ["pastas-pastas", "Pastas"], ["bebidas-sin-alcohol", "Bebidas"], ["bebidas-con-alcohol", "Bar"], ["cafeteria-cafe", "Café y postres"],
   ];

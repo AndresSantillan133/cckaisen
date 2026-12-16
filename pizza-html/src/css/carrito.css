@@ -308,3 +308,20 @@ textarea.input {
 [hidden] {
   display: none !important;
 }
+.branch-wa {
+  margin-top: 0.375rem;
+}
+.branch-wa b {
+  color: var(--yellow);
+}
+.choice.is-off {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pay-note {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+  color: var(--yellow);
+}

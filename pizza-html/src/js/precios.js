@@ -27,6 +27,7 @@ export const BRANCHES = [
     reference: "Muy cerca del aeropuerto",
     phones: ["452 524 3619", "452 523 5971", "452 120 3886"],
     mapsQuery: "Av. Latinoamericana 2020, San José Obrero, 60160 Uruapan, Michoacán",
+    whatsapp: "5214521203886",
     main: true,
   },
   {
@@ -36,14 +37,8 @@ export const BRANCHES = [
     reference: "Frente al Colegio Hidalgo",
     phones: ["452 524 4685"],
     mapsQuery: "Calzada la Fuente 2526, Uruapan, Michoacán",
-  },
-  {
-    id: "americas",
-    name: "Av. Américas",
-    address: "Av. Américas 40-A",
-    reference: "Casi esquina con Francisco Villa",
-    phones: ["452 119 6096", "452 119 6097"],
-    mapsQuery: "Av. Américas 40-A, Uruapan, Michoacán",
+    // TODO: falta el WhatsApp de esta sucursal. Mientras tanto, sus pedidos llegan al de la matriz.
+    whatsapp: null,
   },
 ];
 
@@ -495,6 +490,12 @@ export const isPromoDay = (now) => isPromoSeason(now) && localParts(now).weekday
 
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
 export const formatPrice = (n) => money.format(n);
-export const whatsappHref = (msg) => `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(msg)}`;
+export const whatsappHref = (msg, number = SITE.whatsapp) => `https://wa.me/${number}?text=${encodeURIComponent(msg)}`;
+/** WhatsApp al que llega el pedido de una sucursal (el de la matriz si esa sucursal aún no tiene). */
+export function branchWhatsapp(id) {
+  const b = BRANCHES.find((x) => x.id === id);
+  return { number: b?.whatsapp ?? SITE.whatsapp, own: !!b?.whatsapp, branch: b };
+}
+export const prettyWhatsapp = (n) => n.slice(-10).replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3");
 export const telHref = (phone) => `tel:+52${phone.replace(/\D/g, "")}`;
 export const mapsHref = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;

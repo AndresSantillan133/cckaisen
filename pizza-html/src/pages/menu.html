@@ -9,31 +9,32 @@
   "jsonld": ["menu", "breadcrumb"]
 }
 -->
-<div class="wrap carta-head">
-  <h1 class="display">Menú y precios</h1>
-  <p>Pasa la página con las flechas o deslizando. Toca un sabor para armar tu pizza (entera o mitad y mitad) o un platillo para agregarlo a tu pedido.</p>
-  <div class="carta-actions">
-    <button type="button" class="btn btn-red" data-build>
-      <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg> Arma tu pizza mitad y mitad
+<section class="carta" aria-labelledby="carta-title">
+  <div class="carta-top">
+    <h1 class="display" id="carta-title">Menú y precios</h1>
+    <button type="button" class="btn btn-red carta-build" data-build>
+      <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg> Arma tu pizza
     </button>
     <label class="search carta-search">
       <span class="sr-only">Buscar en la carta</span>
       <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
-      <input type="search" id="c-search" placeholder="Buscar: pastor, alitas, malteada…" autocomplete="off" />
+      <input type="search" id="c-search" placeholder="Buscar: pastor, alitas…" autocomplete="off" />
     </label>
   </div>
-  <p class="c-search-msg" id="c-search-msg" role="status"></p>
-  <nav class="tabs carta-tabs" aria-label="Secciones de la carta"><div class="wrap">{{render:carta-index}}</div></nav>
-</div>
 
-<div class="carta-stage">
-  <div class="book" id="book">{{render:carta}}</div>
-  <div class="carta-controls">
-    <button type="button" class="icon-btn" id="c-prev" aria-label="Página anterior"><svg class="icon" aria-hidden="true"><use href="#i-back" /></svg></button>
-    <p id="c-counter" aria-live="polite">Página 1</p>
-    <button type="button" class="icon-btn" id="c-next" aria-label="Página siguiente"><svg class="icon flip" aria-hidden="true"><use href="#i-back" /></svg></button>
+  <div class="carta-frame">
+    <nav class="carta-tabs" aria-label="Secciones de la carta">{{render:carta-index}}</nav>
+    <div class="carta-stage">
+      <p class="c-search-msg" id="c-search-msg" role="status"></p>
+      <div class="book" id="book">{{render:carta}}</div>
+    </div>
+    <div class="carta-controls">
+      <button type="button" class="icon-btn" id="c-prev" aria-label="Página anterior"><svg class="icon" aria-hidden="true"><use href="#i-back" /></svg></button>
+      <p id="c-counter" aria-live="polite">Página 1</p>
+      <button type="button" class="icon-btn" id="c-next" aria-label="Página siguiente"><svg class="icon flip" aria-hidden="true"><use href="#i-back" /></svg></button>
+    </div>
   </div>
-</div>
+</section>
 
 <dialog class="sheet" id="c-sheet" aria-labelledby="c-sheet-title">
   <div class="sheet-in">

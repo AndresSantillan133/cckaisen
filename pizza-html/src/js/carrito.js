@@ -1,6 +1,6 @@
 /* Carrito, panel del pedido y envío por WhatsApp. Es igual en todas las páginas. */
 import {
-  SITE, BRANCHES, ITEMS, getVariant, pizzaQuote, promoQuote, isPromoDay, formatPrice, whatsappHref,
+  SITE, BRANCHES, ITEMS, getVariant, pizzaQuote, promoQuote, isPromoDay, formatPrice, whatsappHref, branchWhatsapp, prettyWhatsapp,
 } from "./precios.js";
 import { esc, icon } from "./vistas.js";
 
@@ -262,6 +262,7 @@ export function validate(f, pickupOnly = hasPickupOnly()) {
   if (digits.length < 10 || digits.length > 13) e.phone = "Escribe un teléfono de 10 dígitos.";
   if (!BRANCHES.some((b) => b.id === f.branchId)) e.branchId = "Elige una sucursal.";
   if (f.fulfillment === "domicilio" && clean(f.address).length < 8) e.address = "Escribe calle, número y colonia.";
+  if (f.fulfillment === "domicilio" && f.payment !== "Efectivo") e.payment = "A domicilio solo se acepta efectivo.";
   return e;
 }
 
@@ -294,6 +295,15 @@ export function buildOrderMessage(folio, lines, total, f) {
   return out.join("\n");
 }
 
+function branchHint(id) {
+  const w = branchWhatsapp(id);
+  return `<p class="hint branch-wa" id="f-branch-wa" aria-live="polite">${
+    w.own
+      ? `Tu pedido se enviará al WhatsApp de ${esc(w.branch.name)}: <b>${prettyWhatsapp(w.number)}</b>`
+      : `Tu pedido se enviará al WhatsApp de la matriz (<b>${prettyWhatsapp(w.number)}</b>), que lo pasa a ${esc(w.branch?.name ?? "la sucursal")}.`
+  }</p>`;
+}
+
 function field(key, label, attrs = "", errors = {}) {
   const err = errors[key];
   return `<div>
@@ -310,6 +320,12 @@ function renderCheckout(body, errors = {}) {
     `<label class="choice ${cls}"><input type="radio" name="${name}" value="${value}"${form[name] === value ? " checked" : ""}>${label}</label>`;
   const delivery = form.fulfillment === "domicilio";
   const blocked = delivery && hasPickupOnly();
+  // A domicilio solo se acepta efectivo
+  if (delivery && form.payment !== "Efectivo") form.payment = "Efectivo";
+  const payRadio = (p) =>
+    delivery && p !== "Efectivo"
+      ? `<label class="choice small is-off"><input type="radio" name="payment" value="${p}" disabled>${p}</label>`
+      : radio("payment", p, p, "small");
 
   body.innerHTML = `<form class="form" id="order-form" novalidate>
     <div class="form-fields">
@@ -321,7 +337,7 @@ function renderCheckout(body, errors = {}) {
         <label class="field-label" for="f-branchId">Sucursal</label>
         <select class="input" id="f-branchId" name="branchId">${BRANCHES.map(
           (b) => `<option value="${b.id}"${form.branchId === b.id ? " selected" : ""}>${esc(b.name)} — ${esc(b.address)}</option>`,
-        ).join("")}</select>
+        ).join("")}</select>${branchHint(form.branchId)}
       </div>
       ${field("name", "Nombre", 'autocomplete="name"', errors)}
       ${field("phone", "Teléfono", 'type="tel" inputmode="tel" autocomplete="tel" placeholder="452 123 4567"', errors)}
@@ -332,7 +348,8 @@ function renderCheckout(body, errors = {}) {
           : ""
       }
       <fieldset><legend>Forma de pago</legend>
-        <div class="choices three">${["Efectivo", "Tarjeta", "Transferencia"].map((p) => radio("payment", p, p, "small")).join("")}</div>
+        <div class="choices three">${["Efectivo", "Tarjeta", "Transferencia"].map(payRadio).join("")}</div>
+        ${delivery ? `<p class="hint pay-note">${icon("bag", "icon icon-sm")} A domicilio solo se acepta efectivo. Tarjeta y transferencia, al pasar a recoger.</p>` : ""}
       </fieldset>
       ${form.payment === "Efectivo" ? field("cashWith", "¿Con cuánto pagas? (opcional)", 'inputmode="numeric" placeholder="Ej. $500, para llevarte cambio"') : ""}
       <div>
@@ -367,6 +384,8 @@ function renderCheckout(body, errors = {}) {
     if (e.target.name === "branchId") {
       form.branchId = e.target.value;
       saveCustomer();
+      const hint = $("#f-branch-wa");
+      if (hint) hint.outerHTML = branchHint(form.branchId);
     }
   });
   f.addEventListener("submit", (e) => {
@@ -387,7 +406,8 @@ function renderCheckout(body, errors = {}) {
       (first === "fulfillment" ? $('input[name="fulfillment"]:checked') : $(`#f-${first}`))?.focus();
       return;
     }
-    sentUrl = whatsappHref(buildOrderMessage(orderNumber(), cartDetails(), cartTotal(), form));
+    // El pedido va al WhatsApp de la sucursal elegida
+    sentUrl = whatsappHref(buildOrderMessage(orderNumber(), cartDetails(), cartTotal(), form), branchWhatsapp(form.branchId).number);
     window.open(sentUrl, "_blank", "noopener");
     step = "sent";
     renderDrawer();
