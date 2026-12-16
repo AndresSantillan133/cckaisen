@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Oswald", "Arial Narrow", sans-serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+
+  /* Colores tomados del menú impreso */
+  --color-ink: #1a191e;
+  --color-ink-2: #232228;
+  --color-ink-3: #2e2d34;
+  --color-line: #3a3941;
+  --color-red: #e63b2e;
+  --color-red-deep: #c72c20;
+  --color-yellow: #f5b82e;
+  --color-cream: #fbe9da;
+  --color-muted: #b9b4ad;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 7.5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Etiqueta de "cinta rasgada", como los títulos del menú impreso */
+.tape {
+  clip-path: polygon(
+    0% 8%, 4% 0%, 9% 6%, 15% 1%, 22% 7%, 30% 0%, 38% 5%, 46% 1%, 54% 6%, 62% 0%, 70% 6%, 78% 1%, 86% 7%, 93% 0%, 100% 6%,
+    98% 50%, 100% 94%, 94% 100%, 87% 93%, 80% 99%, 72% 94%, 64% 100%, 56% 95%, 48% 100%, 40% 94%, 32% 100%, 24% 95%, 16% 100%, 8% 94%, 0% 100%,
+    2% 50%
+  );
+}
+
+/* Barra de categorías: desplazable sin barra visible */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-yellow);
+  outline-offset: 2px;
+}
