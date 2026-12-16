@@ -51,14 +51,15 @@ export const BRANCHES = [
    maxFlavors: cuántos sabores se pueden combinar.
    delivery: false → solo para recoger en sucursal.
    crust: precio de la orilla de queso (null = no disponible).
-   extra: precio de cada ingrediente extra.                     */
+   extra: precio de cada ingrediente extra.
+   square: true → pizza cuadrada.                               */
 export const SIZES = [
   { id: "ind", label: "Individual", people: 1, slices: 6, maxFlavors: 1, delivery: true, crust: null, extra: 20 },
   { id: "ch", label: "Chica", people: 2, slices: 8, maxFlavors: 1, delivery: false, crust: null, extra: 25 },
   { id: "m", label: "Mediana", people: 3, slices: 10, maxFlavors: 2, delivery: true, crust: 70, extra: 35 },
   { id: "g", label: "Grande", people: 4, slices: 12, maxFlavors: 2, delivery: true, crust: 80, extra: 40 },
   { id: "f", label: "Familiar", people: 5, slices: 16, maxFlavors: 2, delivery: true, crust: 90, extra: 45 },
-  { id: "fi", label: "Fiestera", people: 12, slices: 40, maxFlavors: 3, delivery: true, crust: null, extra: 70 },
+  { id: "fi", label: "Fiestera", people: 12, slices: 40, maxFlavors: 3, delivery: true, crust: null, extra: 70, square: true },
 ];
 
 // Precio de cada línea de sabores por tamaño:   ind, ch,  m,   g,   f,   fi

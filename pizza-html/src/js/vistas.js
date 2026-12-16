@@ -39,11 +39,14 @@ export function cardHTML(item, level = 4) {
   </article>`;
 }
 
+export const forPeople = (x) => `Para ${x.people} ${x.people === 1 ? "persona" : "personas"}`;
+export const shapeNote = (x) => (x.square ? " · cuadrada" : "");
+
 const searchText = (...parts) => esc(normalize(parts.filter(Boolean).join(" ")));
 
 function priceTable(prices, sizes, caption) {
   return `<table class="price-table"><caption class="sr-only">${esc(caption)}</caption>
-    <thead><tr>${sizes.map((s) => `<th scope="col">${SIZE[s].label}</th>`).join("")}</tr></thead>
+    <thead><tr>${sizes.map((s) => `<th scope="col">${SIZE[s].label}<small>${SIZE[s].people} ${SIZE[s].people === 1 ? "persona" : "personas"}${SIZE[s].square ? ", cuadrada" : ""}</small></th>`).join("")}</tr></thead>
     <tbody><tr>${sizes.map((s) => `<td>${formatPrice(prices[s])}</td>`).join("")}</tr></tbody></table>`;
 }
 
@@ -122,7 +125,6 @@ export function menuHTML(menu, imgTag) {
 export const DEFAULT_PIZZA = { type: "normal", size: "g", flavors: [], crust: false, extras: [] };
 
 export const maxFlavors = (s) => (s.type === "lena" ? LENA_MAX_FLAVORS : SIZE[s.size].maxFlavors);
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const FRACTIONS = { 1: "Entera", 2: "½", 3: "⅓" };
 
 // Dibujo de la pizza dividida en 1, 2 o 3 partes
@@ -158,7 +160,7 @@ export function builderHTML(s, pieImg = "") {
         "size",
         x.id,
         x.id === s.size,
-        `<b>${x.label}</b><small>${plural(x.people, "persona", "personas")} · ${x.slices} rebanadas</small><small>${
+        `<b>${x.label}</b><small class="people">${forPeople(x)}</small><small>${x.slices} rebanadas${shapeNote(x)}</small><small>${
           lena ? `Hasta ${LENA_MAX_FLAVORS} sabores` : x.maxFlavors === 1 ? "1 sabor" : `Hasta ${x.maxFlavors} sabores`
         }</small><span class="from">Desde ${formatPrice(fromPrice(x.id))}</span>${x.delivery ? "" : `<em class="pickup">Solo para recoger</em>`}`,
         "size-card",
@@ -283,9 +285,10 @@ export function promoHTML(s, available) {
 export function sizesShowcaseHTML() {
   return SIZES.map(
     (x) => `<li class="size-show">
-      <span class="size-dot" style="--d:${(2.2 + Math.sqrt(x.slices) * 0.9).toFixed(2)}rem" aria-hidden="true"></span>
+      <span class="size-dot${x.square ? " square" : ""}" style="--d:${(2.2 + Math.sqrt(x.slices) * 0.9).toFixed(2)}rem" aria-hidden="true"></span>
       <h3 class="display">${x.label}</h3>
-      <p>${plural(x.people, "persona", "personas")} · ${x.slices} rebanadas</p>
+      <p class="people">${forPeople(x)}</p>
+      <p>${x.slices} rebanadas${shapeNote(x)}</p>
       <p class="size-rule">${x.maxFlavors === 1 ? "1 sabor" : `Hasta ${x.maxFlavors} sabores`}${x.delivery ? "" : " · solo para recoger"}</p>
       <p class="from">Desde <b>${formatPrice(Math.min(...FLAVORS.map((f) => f.prices[x.id])))}</b></p>
     </li>`,
