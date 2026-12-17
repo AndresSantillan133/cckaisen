@@ -1,6 +1,6 @@
 # Irma & Giuseppe Pizza — sitio web
 
-HTML, CSS y JavaScript sin frameworks. El código que editas está en `src/`; el sitio listo para subir está en `dist/`.
+HTML, CSS y JavaScript sin frameworks. El código que editas está en `src/`; el sitio listo para subir está en `public/`.
 
 ```
 src/
@@ -10,17 +10,17 @@ src/
   css/             ← estilos por tema (main.css los une)
   js/              ← carrito, carta digital (menú con paso de página y armador de pizza) y 2x1
   img/, fonts/     ← imágenes WebP en 2 tamaños y fuentes locales
-build.mjs          ← arma dist/ a partir de src/
-dist/              ← el sitio terminado (esto es lo que se sube al hosting)
+build.mjs          ← arma public/ a partir de src/
+public/              ← el sitio terminado (esto es lo que se sube al hosting)
 ```
 
 ## Ver el sitio en Visual Studio Code
 
 1. Abre la carpeta `pizza-html` en VS Code.
 2. Instala la extensión **Live Server** (de Ritwick Dey).
-3. Clic derecho en `dist/index.html` → **Open with Live Server**.
+3. Clic derecho en `public/index.html` → **Open with Live Server**.
 
-Las páginas son `dist/index.html`, `dist/menu/`, `dist/promociones/`, `dist/sucursales/` y `dist/nosotros/`.
+Las páginas son `public/index.html`, `public/menu/`, `public/promociones/`, `public/sucursales/` y `public/nosotros/`.
 
 El menú (`/menu/`) es una carta digital: se pasa la página con flechas o deslizando, y al tocar un sabor se abre el armador. Ahí se elige el tamaño (con personas y rebanadas), se combinan sabores (mitad y mitad, o 3 en la fiestera), se agregan orilla o extras y la cantidad. Las páginas de la carta están en `src/js/carta-vista.js` y el armador en `src/js/vistas.js` (`pizzaSheetHTML`) y `src/js/carta.js`.
 Ábrelas con Live Server y no con doble clic: las ligas entre páginas y la caché sin conexión necesitan un servidor.
@@ -58,7 +58,7 @@ El build te avisa si una página quedó con más de un `<h1>` o con una imagen s
 
 ## Subir al hosting
 
-Sube **el contenido de `dist/`** a la raíz del dominio.
+Sube **el contenido de `public/`** a la raíz del dominio.
 
 El build deja las reglas de caché listas para:
 

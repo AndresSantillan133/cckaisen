@@ -2,10 +2,10 @@
   "name": "irma-giuseppe-pizza",
   "private": true,
   "type": "module",
-  "description": "Sitio de Irma & Giuseppe Pizza: HTML, CSS y JS sin frameworks. npm run build genera la carpeta dist/.",
+  "description": "Sitio de Irma & Giuseppe Pizza: HTML, CSS y JS sin frameworks. npm run build genera la carpeta public/.",
   "scripts": {
     "build": "node build.mjs",
-    "serve": "npx --yes serve dist -l 4173"
+    "serve": "npx --yes serve public -l 4173"
   },
   "devDependencies": {
     "esbuild": "^0.25.0"

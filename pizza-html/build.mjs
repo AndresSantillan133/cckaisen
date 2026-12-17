@@ -1,5 +1,5 @@
 /* =========================================================
-   Build del sitio:  npm run build   →   carpeta dist/
+   Build del sitio:  npm run build   →   carpeta public/
    - Une las piezas de src/partials con cada página de src/pages
    - Escribe el menú y los precios dentro del HTML (bueno para Google)
    - Une y minimiza CSS y JS (esbuild)
@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, "src");
-const DIST = join(ROOT, "dist");
+const DIST = join(ROOT, "public"); // sitio terminado (lo que se sube al hosting)
 const ASSETS = "assets";
 
 const P = await import(pathToFileURL(join(SRC, "js/precios.js")).href);
@@ -418,4 +418,4 @@ console.log(`CSS ${cssFile} ${kb(size(cssFile))}`);
 console.log(`JS  ${jsFile} ${kb(size(jsFile))}`);
 for (const p of pages) console.log(`/${p.path.padEnd(14)} ${kb(p.bytes)}`);
 if (!existsSync(join(DIST, "index.html"))) throw new Error("No se generó index.html");
-console.log("Listo: dist/");
+console.log("Listo: public/");
