@@ -257,14 +257,25 @@ export function cartaHTML() {
   return leaves.join("");
 }
 
-// Índice para saltar a cada sección
+// Índice para saltar a cada sección: botones + foto de cada una (en computadora giran en arco)
+const SECTION_PHOTO = {
+  "pizza-pepperoni": [640, 640], "pizza-mexicana": [360, 360], "pizza-pastor": [360, 360], "pizza-veggie": [360, 360],
+  "horno-lena": [566, 677], papas: [600, 381], alitas: [560, 400], hamburguesa: [697, 455], "pasta-carbonara": [700, 719], restaurante: [675, 400],
+};
 export function cartaIndexHTML() {
   const P = cartaPages();
   const want = [
-    ["tamanos", "Tamaños"], ["mitad", "Mitad y mitad"], ["clasicas", "Clásicas"], ["especialidades", "Especialidades"], ["gourmet", "Gourmet"], ["lena", "Leña"],
-    ["promociones", "2×1"], ["entradas", "Entradas"], ["alitas", "Alitas"], ["hamburguesas", "Hamburguesas"], ["ensaladas", "Ensaladas"],
-    ["pastas-pastas", "Pastas"], ["bebidas-sin-alcohol", "Bebidas"], ["bebidas-con-alcohol", "Bar"], ["cafeteria-cafe", "Café y postres"],
+    ["tamanos", "Tamaños", "pizza-pepperoni"], ["mitad", "Mitad y mitad", "pizza-pastor"], ["clasicas", "Clásicas", "pizza-mexicana"],
+    ["especialidades", "Especialidades", "pizza-pastor"], ["gourmet", "Gourmet", "pizza-pepperoni"], ["lena", "A la leña", "horno-lena"],
+    ["promociones", "2×1 miércoles", "pizza-mexicana"], ["entradas", "Entradas", "papas"], ["alitas", "Alitas y más", "alitas"],
+    ["hamburguesas", "Hamburguesas", "hamburguesa"], ["ensaladas", "Ensaladas", "pizza-veggie"], ["pastas-pastas", "Pastas", "pasta-carbonara"],
+    ["bebidas-sin-alcohol", "Bebidas", "restaurante"], ["bebidas-con-alcohol", "Bar", "restaurante"], ["cafeteria-cafe", "Café y postres", "restaurante"],
   ];
   for (const [id] of want) if (!P.some((p) => p.id === id)) throw new Error(`Índice de la carta: no existe la página ${id}`);
-  return want.map(([id, label]) => `<button type="button" class="tab" data-go="${P.findIndex((p) => p.id === id)}">${label}</button>`).join("");
+  const photos = [...new Set(want.map((w) => w[2]))];
+  return `<div class="arc-preview" aria-hidden="true">${photos
+    .map((n) => `<img data-img="${n}" sizes="12rem" alt="" width="${SECTION_PHOTO[n][0]}" height="${SECTION_PHOTO[n][1]}" loading="lazy" data-photo="${n}">`)
+    .join("")}</div><div class="arc-list">${want
+    .map(([id, label, photo], i) => `<button type="button" class="tab arc-item" data-go="${P.findIndex((p) => p.id === id)}" data-i="${i}" data-photo="${photo}">${label}</button>`)
+    .join("")}</div>`;
 }

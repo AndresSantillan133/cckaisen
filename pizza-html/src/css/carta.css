@@ -1,5 +1,9 @@
 /* ---------- Carta digital (página de menú) ----------
-   Todo cabe en una pantalla: título, secciones, libro y flechas. El libro toma el espacio que sobra. */
+   La carta llena la pantalla y el pie del sitio queda como una franja delgada que siempre se ve.
+   Computadora: panel de secciones en arco a la izquierda + libro abierto. Celular: secciones arriba. */
+body[data-page="menu"] {
+  --fh: 3rem; /* alto del pie compacto */
+}
 body[data-page="menu"] .crumbs {
   position: absolute;
   width: 1px;
@@ -8,28 +12,70 @@ body[data-page="menu"] .crumbs {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-body[data-page="menu"] .site-footer {
+/* Pie compacto en el menú: una sola franja con lo esencial */
+body[data-page="menu"] .footer {
+  height: var(--fh);
   margin-top: 0;
+  padding: 0;
+  overflow: hidden;
 }
+body[data-page="menu"] .footer-grid {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+  max-width: none;
+}
+body[data-page="menu"] .footer-grid > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+body[data-page="menu"] .footer-logo {
+  width: 1.75rem;
+  height: auto;
+  margin: 0;
+}
+body[data-page="menu"] .footer-name {
+  margin: 0;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+body[data-page="menu"] .footer .text-soft,
+body[data-page="menu"] .footer-grid > div:nth-child(2),
+body[data-page="menu"] .footer .copy,
+body[data-page="menu"] .contact li:nth-child(n + 2) {
+  display: none;
+}
+body[data-page="menu"] .contact {
+  display: flex;
+  margin: 0;
+}
+body[data-page="menu"] .contact a {
+  white-space: nowrap;
+}
+
 .carta {
   display: grid;
   grid-template-rows: auto 1fr;
-  height: calc(100svh - var(--hh) - 1px);
-  min-height: 30rem;
-  max-width: var(--wrap);
-  margin-inline: auto;
-  padding: 0 1rem 0.5rem;
+  height: calc(100svh - var(--hh) - var(--fh) - 1px);
+  min-height: 28rem;
+  padding: 0 0.5rem 0.25rem;
+}
+.carta-side {
+  min-width: 0;
 }
 .carta-top {
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.625rem 0 0.5rem;
+  padding: 0.5rem 0.25rem;
 }
 .carta-top h1 {
   margin-right: auto;
-  font-size: clamp(1.375rem, 3.2vw, 2.25rem);
+  font-size: clamp(1.375rem, 3vw, 2.25rem);
   line-height: 1;
   white-space: nowrap;
 }
@@ -41,27 +87,31 @@ body[data-page="menu"] .site-footer {
 .carta-search {
   flex: 0 1 18rem;
 }
-.carta-frame {
+.carta-main {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: 1fr auto;
   min-height: 0;
-  border-radius: 1rem;
-  background: rgb(255 255 255 / 0.03);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  min-width: 0;
 }
-/* Secciones: pestañas pegadas arriba del libro */
+/* Secciones en celular y tableta: fila de pestañas */
 .carta-tabs {
-  display: flex;
-  gap: 0.375rem;
-  padding: 0.5rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-  border-bottom: 1px solid rgb(255 255 255 / 0.06);
+  position: relative;
+  min-width: 0;
 }
-.carta-tabs::-webkit-scrollbar {
+.arc-preview {
   display: none;
 }
-.carta-tabs .tab {
+.arc-list {
+  display: flex;
+  gap: 0.375rem;
+  padding: 0.25rem 0.25rem 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.arc-list::-webkit-scrollbar {
+  display: none;
+}
+.arc-item {
   flex: none;
   min-height: 2.5rem;
   padding: 0 1rem;
@@ -69,12 +119,13 @@ body[data-page="menu"] .site-footer {
   background: var(--ink-3);
   font-weight: 600;
   font-size: 0.9375rem;
+  white-space: nowrap;
   cursor: pointer;
 }
-.carta-tabs .tab:hover {
+.arc-item:hover {
   background: var(--line);
 }
-.carta-tabs .tab[aria-current] {
+.arc-item[aria-current] {
   background: var(--yellow);
   color: var(--ink);
 }
@@ -84,12 +135,11 @@ body[data-page="menu"] .site-footer {
   display: grid;
   place-items: center;
   min-height: 0;
-  margin: 0.5rem;
-  perspective: 2400px;
+  perspective: 2600px;
 }
 .book {
   position: relative;
-  width: min(100cqw, 40rem);
+  width: min(100cqw, 44rem);
   height: 100cqh;
   touch-action: pan-y;
   user-select: none;
@@ -115,6 +165,104 @@ body[data-page="menu"] .site-footer {
   display: none;
 }
 
+/* Computadora: panel a la izquierda con el arco */
+@media (min-width: 1024px) {
+  .carta {
+    grid-template-rows: none;
+    grid-template-columns: clamp(16rem, 20vw, 21rem) 1fr;
+    gap: 1rem;
+    padding: 0.5rem 1rem 0.375rem;
+  }
+  .carta-side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0.75rem;
+    border-radius: 1.25rem;
+    background: rgb(255 255 255 / 0.03);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  }
+  .carta-top {
+    flex-wrap: wrap;
+    padding: 0 0 0.75rem;
+  }
+  .carta-top h1 {
+    width: 100%;
+    margin: 0 0 0.25rem;
+    font-size: clamp(1.5rem, 2.2vw, 2.25rem);
+  }
+  .carta-build,
+  .carta-search {
+    flex: 1 1 100%;
+  }
+  .carta-tabs {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .arc-preview {
+    position: relative;
+    display: block;
+    flex: none;
+    width: min(100%, 22vh, 12rem);
+    aspect-ratio: 1;
+    margin: 0 auto 0.5rem;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--ink-3);
+    box-shadow: 0 0 0 4px var(--yellow), 0 0 0 9px var(--red), 0 18px 40px rgb(0 0 0 / 0.5);
+  }
+  .arc-preview img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.15) rotate(-12deg);
+    transition: opacity 0.45s, transform 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .arc-preview img.on {
+    opacity: 1;
+    transform: none;
+  }
+  .arc-list {
+    position: relative;
+    display: block;
+    flex: 1;
+    min-height: 10rem;
+    padding: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+  }
+  .arc-item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    min-height: 0;
+    padding: 0.15em 0.6em;
+    border-radius: 0.5rem;
+    background: none;
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 1.35vw, 1.3rem);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--cream);
+    transform-origin: 0 0;
+    transition: transform 0.55s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.4s, color 0.2s, background-color 0.2s;
+  }
+  .arc-item:hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+  .arc-item[aria-current] {
+    background: var(--red);
+    color: #fff;
+    font-size: clamp(1.15rem, 1.6vw, 1.55rem);
+  }
+}
+
 @media (max-width: 639px) {
   .carta {
     padding-inline: 0;
@@ -122,13 +270,11 @@ body[data-page="menu"] .site-footer {
   .carta-top {
     padding-inline: 0.75rem;
   }
-  .carta-frame {
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
+  .arc-list {
+    padding-inline: 0.75rem;
   }
   .carta-stage {
-    margin: 0.375rem 0.5rem 0;
+    margin: 0 0.5rem;
   }
   /* Buscador compacto: solo la lupa hasta que lo tocas */
   .carta-search {
@@ -155,6 +301,9 @@ body[data-page="menu"] .site-footer {
   }
   .carta-search:focus-within input::placeholder {
     color: rgb(251 233 218 / 0.5);
+  }
+  body[data-page="menu"] .footer-name {
+    display: none;
   }
 }
 
@@ -243,7 +392,7 @@ body[data-page="menu"] .site-footer {
   overflow-y: auto;
   scrollbar-width: thin;
   padding: 6cqw 6.5cqw 8cqw;
-  font-size: clamp(0.9375rem, 4.2cqw, 1.375rem);
+  font-size: clamp(0.9375rem, 4.2cqw, 1.75rem);
 }
 .c-num {
   position: absolute;
@@ -1029,10 +1178,6 @@ button.c-btn {
 
 /* Pantallas bajitas (celulares chicos, laptops con barra): todo más compacto para dejarle espacio al libro */
 @media (max-height: 760px) {
-  .carta-top {
-    padding-top: 0.375rem;
-    padding-bottom: 0.25rem;
-  }
   .carta-top h1 {
     font-size: 1.375rem;
   }
@@ -1040,13 +1185,6 @@ button.c-btn {
   .carta-search input {
     min-height: 2.5rem;
     height: 2.5rem;
-  }
-  .carta-tabs {
-    padding: 0.375rem;
-  }
-  .carta-tabs .tab {
-    min-height: 2.25rem;
-    font-size: 0.875rem;
   }
   .carta-controls {
     padding: 0.25rem 0;
@@ -1060,4 +1198,21 @@ button.c-btn {
 /* Solo las páginas a la vista proyectan sombra (si no, las de abajo se suman en un halo oscuro) */
 .book .c-page[inert] {
   box-shadow: none;
+}
+
+/* El libro cerrado se recorre para centrar la portada: su mitad vacía no debe tapar el panel de secciones */
+.book {
+  pointer-events: none;
+}
+.book .c-page {
+  pointer-events: auto;
+}
+.carta-side {
+  position: relative;
+  z-index: 2;
+}
+
+/* Una página a la vez: las de abajo no se ven, así su ajuste de letra no mueve nada en pantalla */
+.book:not(.spread) .c-page[inert]:not(.past):not(.next) {
+  visibility: hidden;
 }

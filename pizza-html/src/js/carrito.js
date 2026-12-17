@@ -135,6 +135,7 @@ let drawerOpen = false;
 let step = "cart"; // "cart" | "checkout" | "sent"
 let lastFocus = null;
 let sentUrl = "";
+let lastOrder = null; // datos del ticket del último pedido enviado
 
 function openDrawer() {
   drawerOpen = true;
@@ -166,18 +167,7 @@ function renderDrawer() {
   const body = $("#drawer-body");
 
   if (step === "sent") {
-    body.innerHTML = `<div class="center-state">
-      ${icon("chat", "icon big-icon text-yellow")}
-      <p class="display title">Envía el mensaje en WhatsApp</p>
-      <p class="text-soft">Tu pedido ya está escrito en WhatsApp. Solo toca <strong>Enviar</strong> y te confirmamos el tiempo de entrega.</p>
-      <a href="${esc(sentUrl)}" target="_blank" rel="noopener" class="link">¿No se abrió? Ábrelo aquí</a>
-      <button type="button" class="btn btn-outline" id="done">Listo, vaciar mi pedido</button>
-    </div>`;
-    $("#done").onclick = () => {
-      cart = [];
-      saveCart();
-      closeDrawer();
-    };
+    renderSent(body);
     return;
   }
 
@@ -295,6 +285,101 @@ export function buildOrderMessage(folio, lines, total, f) {
   return out.join("\n");
 }
 
+// Ticket del pedido: sale de una impresora térmica y se puede arrancar (jalándolo hacia abajo o con el botón)
+function ticketHTML(o) {
+  const b = BRANCHES.find((x) => x.id === o.form.branchId);
+  const when = o.date.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short", timeZone: "America/Mexico_City" });
+  const delivery = o.form.fulfillment === "domicilio";
+  return `<div class="tk-head">
+      <p class="tk-brand">IRMA &amp; GIUSEPPE</p>
+      <p>PIZZA · DESDE ${SITE.since}</p>
+      ${b ? `<p>${esc(b.name)}</p><p>${esc(b.address)}</p><p>Tel. ${esc(b.phones[0])}</p>` : ""}
+    </div>
+    <p class="tk-rule"></p>
+    <p class="tk-row"><span>FOLIO</span><b>${esc(o.folio)}</b></p>
+    <p class="tk-row"><span>FECHA</span><span>${esc(when)}</span></p>
+    <p class="tk-row"><span>CLIENTE</span><span>${esc(clean(o.form.name))}</span></p>
+    <p class="tk-rule"></p>
+    <ul class="tk-lines">${o.lines
+      .map(
+        (l) => `<li><p class="tk-row"><span>${l.quantity} × ${esc(l.name)}</span><span>${formatPrice(l.lineTotal)}</span></p>${
+          l.detail ? `<small>${esc(l.detail)}</small>` : ""
+        }</li>`,
+      )
+      .join("")}</ul>
+    <p class="tk-rule"></p>
+    <p class="tk-row tk-total"><span>TOTAL</span><b>${formatPrice(o.total)}</b></p>
+    ${delivery ? `<p class="tk-small">Más costo de envío, si aplica</p>` : ""}
+    <p class="tk-rule"></p>
+    <p class="tk-row"><span>ENTREGA</span><span>${delivery ? "A domicilio" : "Paso a recoger"}</span></p>
+    <p class="tk-row"><span>PAGO</span><span>${esc(o.form.payment)}</span></p>
+    ${delivery ? `<p class="tk-small">${esc(clean(o.form.address))}</p>` : ""}
+    <p class="tk-rule"></p>
+    <p class="tk-thanks">¡GRACIAS POR TU PEDIDO!</p>
+    <p class="tk-small">Confirma en WhatsApp para que lo preparemos.</p>
+    <div class="tk-bars" aria-hidden="true"></div>
+    <p class="tk-small">${esc(o.folio)}</p>`;
+}
+
+function renderSent(body) {
+  const o = lastOrder;
+  body.innerHTML = `<div class="sent">
+    ${
+      o
+        ? `<div class="printer" id="printer">
+        <div class="printer-body" aria-hidden="true"><span class="printer-led"></span><span class="printer-slot"></span></div>
+        <div class="paper-window"><article class="paper" id="ticket" aria-label="Ticket del pedido ${esc(o.folio)}">${ticketHTML(o)}<p class="tk-tear" aria-hidden="true"></p></article></div>
+      </div>
+      <div class="sent-actions">
+        <button type="button" class="btn btn-outline" id="tear">Arrancar ticket</button>
+        <button type="button" class="btn btn-outline" id="print-ticket" hidden>Imprimir o guardar en PDF</button>
+      </div>`
+        : ""
+    }
+    <p class="display title">Envía el mensaje en WhatsApp</p>
+    <p class="text-soft">Tu pedido ya está escrito en WhatsApp. Solo toca <strong>Enviar</strong> y te confirmamos el tiempo de entrega.</p>
+    <a href="${esc(sentUrl)}" target="_blank" rel="noopener" class="link">¿No se abrió? Ábrelo aquí</a>
+    <button type="button" class="btn btn-outline" id="done">Listo, vaciar mi pedido</button>
+  </div>`;
+  $("#done").onclick = () => {
+    cart = [];
+    saveCart();
+    closeDrawer();
+  };
+  if (!o) return;
+  const printer = $("#printer");
+  const paper = $("#ticket");
+  const tear = () => {
+    if (printer.classList.contains("torn")) return;
+    printer.classList.add("torn");
+    $("#tear").hidden = true;
+    $("#print-ticket").hidden = false;
+  };
+  $("#tear").onclick = tear;
+  $("#print-ticket").onclick = () => window.print();
+  // Jalar el papel hacia abajo para arrancarlo
+  let startY = null;
+  paper.addEventListener("pointerdown", (e) => {
+    if (printer.classList.contains("torn")) return;
+    startY = e.clientY;
+    paper.setPointerCapture(e.pointerId);
+  });
+  paper.addEventListener("pointermove", (e) => {
+    if (startY === null) return;
+    const dy = Math.max(0, Math.min(80, e.clientY - startY));
+    paper.style.setProperty("--pull", `${dy}px`);
+  });
+  const release = (e) => {
+    if (startY === null) return;
+    const dy = e.clientY - startY;
+    startY = null;
+    paper.style.removeProperty("--pull");
+    if (dy > 50) tear();
+  };
+  paper.addEventListener("pointerup", release);
+  paper.addEventListener("pointercancel", release);
+}
+
 function branchHint(id) {
   const w = branchWhatsapp(id);
   return `<p class="hint branch-wa" id="f-branch-wa" aria-live="polite">${
@@ -407,7 +492,8 @@ function renderCheckout(body, errors = {}) {
       return;
     }
     // El pedido va al WhatsApp de la sucursal elegida
-    sentUrl = whatsappHref(buildOrderMessage(orderNumber(), cartDetails(), cartTotal(), form), branchWhatsapp(form.branchId).number);
+    lastOrder = { folio: orderNumber(), lines: cartDetails(), total: cartTotal(), form: { ...form }, date: new Date() };
+    sentUrl = whatsappHref(buildOrderMessage(lastOrder.folio, lastOrder.lines, lastOrder.total, form), branchWhatsapp(form.branchId).number);
     window.open(sentUrl, "_blank", "noopener");
     step = "sent";
     renderDrawer();

@@ -74,7 +74,7 @@ export function initCarta() {
       });
       // Libro cerrado: la portada (o contraportada) se centra
       book.style.setProperty("--shift", k === 0 ? "-25%" : k === L ? "25%" : "0%");
-      pages.forEach((p) => p.classList.remove("past", "current"));
+      pages.forEach((p) => p.classList.remove("past", "current", "next"));
     } else {
       leaves.forEach((leaf) => {
         leaf.classList.remove("turned", "moving");
@@ -85,6 +85,7 @@ export function initCarta() {
         p.style.zIndex = N - i;
         p.classList.toggle("past", i < cur);
         p.classList.toggle("current", i === cur);
+        p.classList.toggle("next", i === cur + 1); // queda lista debajo para cuando regresas
       });
     }
     const show = visible();
@@ -108,8 +109,72 @@ export function initCarta() {
       b.removeAttribute("aria-current");
     });
     if (best && !ids.includes("0")) best.setAttribute("aria-current", "true");
-    best?.parentElement.scrollTo({ left: best.offsetLeft - 40, behavior: "smooth" });
+    if (best) {
+      arc(Number(best.dataset.i));
+      if (!wide.matches) best.parentElement.scrollTo({ left: best.offsetLeft - 40, behavior: "smooth" });
+    }
   }
+
+  // ---------- Secciones en arco (computadora): los títulos giran sobre un arco junto a la foto ----------
+  const arcNav = $("#c-arc");
+  const arcItems = $$(".arc-item", arcNav);
+  const arcPhotos = $$(".arc-preview img", arcNav);
+  const arcList = $(".arc-list", arcNav);
+  const ARC_STEP = 6.4; // grados entre títulos
+  let arcActive = 0;
+  function arc(idx) {
+    arcActive = Math.max(0, Math.min(arcItems.length - 1, idx));
+    const photo = arcItems[arcActive]?.dataset.photo;
+    arcPhotos.forEach((img) => img.classList.toggle("on", img.dataset.photo === photo));
+    if (!wide.matches) {
+      arcItems.forEach((b) => b.removeAttribute("style"));
+      return;
+    }
+    // Centro del círculo fuera del panel, a la derecha: el arco se abre hacia el libro
+    const H = arcList.clientHeight;
+    const R = Math.max(360, H * 0.85);
+    const left = 12;
+    const cx = left + R;
+    const cy = H / 2;
+    arcItems.forEach((b, i) => {
+      const d = i - arcActive;
+      // Un poco más de aire junto al título activo (es más grande)
+      const deg = d * ARC_STEP + Math.sign(d) * ARC_STEP * 0.45;
+      const rad = Math.PI - (deg * Math.PI) / 180; // los siguientes quedan abajo
+      const x = cx + R * Math.cos(rad);
+      const y = cy + R * Math.sin(rad);
+      const far = Math.abs(d);
+      b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(-deg).toFixed(2)}deg) translateY(-50%)`;
+      b.style.opacity = far > 6 ? "0" : String(Math.max(0.18, 1 - far * 0.15));
+      b.style.visibility = far > 6 ? "hidden" : "";
+      b.tabIndex = far > 6 ? -1 : 0;
+    });
+  }
+  const pageOfItem = (i) => Number(arcItems[i].dataset.go);
+  let wheelLock = 0;
+  arcNav.addEventListener(
+    "wheel",
+    (e) => {
+      if (!wide.matches) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now < wheelLock || Math.abs(e.deltaY) < 4) return;
+      wheelLock = now + 220;
+      const i = Math.max(0, Math.min(arcItems.length - 1, arcActive + Math.sign(e.deltaY)));
+      if (i !== arcActive) go(pageOfItem(i));
+    },
+    { passive: false },
+  );
+  arcNav.addEventListener("keydown", (e) => {
+    if (!wide.matches || !e.target.closest(".arc-item")) return;
+    const k = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (!k) return;
+    e.preventDefault();
+    const i = Math.max(0, Math.min(arcItems.length - 1, arcActive + k));
+    go(pageOfItem(i));
+    arcItems[i].focus({ preventScroll: true });
+  });
+  new ResizeObserver(() => arc(arcActive)).observe(arcList);
 
   function go(page) {
     cur = Math.max(0, Math.min(N - 1, page));

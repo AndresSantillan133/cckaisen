@@ -10,20 +10,23 @@
 }
 -->
 <section class="carta" aria-labelledby="carta-title">
-  <div class="carta-top">
-    <h1 class="display" id="carta-title">Menú y precios</h1>
-    <button type="button" class="btn btn-red carta-build" data-build>
-      <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg> Arma tu pizza
-    </button>
-    <label class="search carta-search">
-      <span class="sr-only">Buscar en la carta</span>
-      <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
-      <input type="search" id="c-search" placeholder="Buscar: pastor, alitas…" autocomplete="off" />
-    </label>
-  </div>
+  <aside class="carta-side">
+    <div class="carta-top">
+      <h1 class="display" id="carta-title">Menú y precios</h1>
+      <button type="button" class="btn btn-red carta-build" data-build>
+        <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg> Arma tu pizza
+      </button>
+      <label class="search carta-search">
+        <span class="sr-only">Buscar en la carta</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+        <input type="search" id="c-search" placeholder="Buscar: pastor, alitas…" autocomplete="off" />
+      </label>
+    </div>
+    <!-- Secciones: en computadora giran en arco junto a la foto de la sección -->
+    <nav class="carta-tabs" id="c-arc" aria-label="Secciones de la carta">{{render:carta-index}}</nav>
+  </aside>
 
-  <div class="carta-frame">
-    <nav class="carta-tabs" aria-label="Secciones de la carta">{{render:carta-index}}</nav>
+  <div class="carta-main">
     <div class="carta-stage">
       <p class="c-search-msg" id="c-search-msg" role="status"></p>
       <div class="book" id="book">{{render:carta}}</div>
