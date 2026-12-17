@@ -490,7 +490,20 @@ export const isPromoDay = (now) => isPromoSeason(now) && localParts(now).weekday
 
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
 export const formatPrice = (n) => money.format(n);
-export const whatsappHref = (msg, number = SITE.whatsapp) => `https://wa.me/${number}?text=${encodeURIComponent(msg)}`;
+/** ¿Es celular o tablet? (ahí se abre la app de WhatsApp; en computadora, WhatsApp Web) */
+export function isMobileDevice() {
+  if (typeof navigator === "undefined") return false;
+  if (navigator.userAgentData && typeof navigator.userAgentData.mobile === "boolean" && navigator.userAgentData.mobile) return true;
+  const ua = navigator.userAgent || "";
+  // iPad moderno se presenta como Mac, pero tiene pantalla táctil
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+/** Enlace de WhatsApp: en celular abre la app; en computadora abre WhatsApp Web directo en el navegador
+    (sin la página intermedia que pregunta por la app de escritorio). */
+export const whatsappHref = (msg, number = SITE.whatsapp) =>
+  isMobileDevice()
+    ? `https://wa.me/${number}?text=${encodeURIComponent(msg)}`
+    : `https://web.whatsapp.com/send?phone=${number}&text=${encodeURIComponent(msg)}`;
 /** WhatsApp al que llega el pedido de una sucursal (el de la matriz si esa sucursal aún no tiene). */
 export function branchWhatsapp(id) {
   const b = BRANCHES.find((x) => x.id === id);
