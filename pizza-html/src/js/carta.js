@@ -111,7 +111,6 @@ export function initCarta() {
     if (best && !ids.includes("0")) best.setAttribute("aria-current", "true");
     if (best) {
       arc(Number(best.dataset.i));
-      if (!wide.matches) best.parentElement.scrollTo({ left: best.offsetLeft - 40, behavior: "smooth" });
     }
   }
 
@@ -127,7 +126,7 @@ export function initCarta() {
     const photo = arcItems[arcActive]?.dataset.photo;
     arcPhotos.forEach((img) => img.classList.toggle("on", img.dataset.photo === photo));
     if (!wide.matches) {
-      arcItems.forEach((b) => b.removeAttribute("style"));
+      arcMobile();
       return;
     }
     // Centro del círculo fuera del panel, a la derecha: el arco se abre hacia el libro
@@ -150,6 +149,55 @@ export function initCarta() {
       b.tabIndex = far > 6 ? -1 : 0;
     });
   }
+  // Celular: arco horizontal debajo del libro (el centro del círculo queda abajo, fuera de la vista)
+  function arcMobile() {
+    const W = arcList.clientWidth;
+    const H = arcList.clientHeight;
+    if (!W) return;
+    const R = Math.max(W * 1.15, 380);
+    const cx = W / 2;
+    const cy = H * 0.58 + R;
+    const step = (Math.min(W * 0.36, 150) / R) * (180 / Math.PI); // grados entre títulos (máx. 150 px de separación)
+    arcItems.forEach((b, i) => {
+      const d = i - arcActive;
+      const deg = d * step + Math.sign(d) * step * 0.25;
+      const rad = ((-90 + deg) * Math.PI) / 180;
+      const x = cx + R * Math.cos(rad);
+      const y = cy + R * Math.sin(rad);
+      const far = Math.abs(d);
+      b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${deg.toFixed(2)}deg)`;
+      // En el celular solo caben la sección actual y sus vecinas
+      b.style.opacity = far > 1 ? "0" : far ? "0.55" : "1";
+      b.style.visibility = far > 1 ? "hidden" : "";
+      b.tabIndex = far > 1 ? -1 : 0;
+    });
+  }
+  // Deslizar el arco con el dedo cambia de sección
+  let arcX = null;
+  let arcMoved = false;
+  arcList.addEventListener("pointerdown", (e) => {
+    if (wide.matches) return;
+    arcX = e.clientX;
+    arcMoved = false;
+  });
+  arcList.addEventListener("pointerup", (e) => {
+    if (arcX === null) return;
+    const dx = e.clientX - arcX;
+    arcX = null;
+    if (Math.abs(dx) < 30) return;
+    arcMoved = true;
+    const i = Math.max(0, Math.min(arcItems.length - 1, arcActive + (dx < 0 ? 1 : -1) * (Math.abs(dx) > 140 ? 2 : 1)));
+    if (i !== arcActive) go(pageOfItem(i));
+  });
+  arcList.addEventListener("pointercancel", () => (arcX = null));
+  // Un deslizamiento no cuenta como toque en un título
+  arcList.addEventListener("click", (e) => {
+    if (arcMoved) {
+      e.stopPropagation();
+      e.preventDefault();
+      arcMoved = false;
+    }
+  }, true);
   const pageOfItem = (i) => Number(arcItems[i].dataset.go);
   let wheelLock = 0;
   arcNav.addEventListener(

@@ -12,48 +12,50 @@ body[data-page="menu"] .crumbs {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-/* Pie compacto en el menú: una sola franja con lo esencial */
-body[data-page="menu"] .footer {
-  height: var(--fh);
-  margin-top: 0;
-  padding: 0;
-  overflow: hidden;
-}
-body[data-page="menu"] .footer-grid {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  height: 100%;
-  max-width: none;
-}
-body[data-page="menu"] .footer-grid > div:first-child {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-body[data-page="menu"] .footer-logo {
-  width: 1.75rem;
-  height: auto;
-  margin: 0;
-}
-body[data-page="menu"] .footer-name {
-  margin: 0;
-  font-size: 1rem;
-  white-space: nowrap;
-}
-body[data-page="menu"] .footer .text-soft,
-body[data-page="menu"] .footer-grid > div:nth-child(2),
-body[data-page="menu"] .footer .copy,
-body[data-page="menu"] .contact li:nth-child(n + 2) {
-  display: none;
-}
-body[data-page="menu"] .contact {
-  display: flex;
-  margin: 0;
-}
-body[data-page="menu"] .contact a {
-  white-space: nowrap;
+/* Pie compacto en el menú (computadora): una sola franja con lo esencial */
+@media (min-width: 1024px) {
+  body[data-page="menu"] .footer {
+    height: var(--fh);
+    margin-top: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  body[data-page="menu"] .footer-grid {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 100%;
+    max-width: none;
+  }
+  body[data-page="menu"] .footer-grid > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+  body[data-page="menu"] .footer-logo {
+    width: 1.75rem;
+    height: auto;
+    margin: 0;
+  }
+  body[data-page="menu"] .footer-name {
+    margin: 0;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  body[data-page="menu"] .footer .text-soft,
+  body[data-page="menu"] .footer-grid > div:nth-child(2),
+  body[data-page="menu"] .footer .copy,
+  body[data-page="menu"] .contact li:nth-child(n + 2) {
+    display: none;
+  }
+  body[data-page="menu"] .contact {
+    display: flex;
+    margin: 0;
+  }
+  body[data-page="menu"] .contact a {
+    white-space: nowrap;
+  }
 }
 
 .carta {
@@ -233,7 +235,7 @@ body[data-page="menu"] .contact a {
     flex: 1;
     min-height: 10rem;
     padding: 0;
-    overflow: hidden;
+    overflow: clip; /* sin desplazamiento interno: al tocar un título no se recorre */
     mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
   }
   .arc-item {
@@ -286,9 +288,6 @@ body[data-page="menu"] .contact a {
   .carta-search input {
     height: 2.5rem;
     font-size: 0.9375rem;
-  }
-  body[data-page="menu"] .footer-name {
-    display: none;
   }
 }
 
@@ -1218,5 +1217,87 @@ button.c-btn {
   body[data-page="menu"] .footer {
     height: auto;
     padding: 0.75rem 0;
+  }
+}
+
+/* ---------- Celular y tablet: la página se mueve y las secciones giran en un arco abajo ---------- */
+@media (max-width: 1023px) {
+  body[data-page="menu"] {
+    --fh: 0px; /* el pie completo va debajo; se llega deslizando */
+  }
+  .carta {
+    position: relative;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "top" "main" "arc";
+    height: calc(100svh - var(--hh));
+  }
+  .carta-side {
+    display: contents;
+  }
+  .carta-top {
+    grid-area: top;
+  }
+  .carta-main {
+    grid-area: main;
+    grid-template-rows: 1fr;
+  }
+  .carta-tabs {
+    grid-area: arc;
+    height: 4.5rem;
+    margin: 0 3.25rem;
+  }
+  .arc-list {
+    position: relative;
+    display: block;
+    height: 100%;
+    padding: 0;
+    overflow: clip; /* sin desplazamiento interno: al tocar un título no se recorre */
+    touch-action: pan-y;
+    mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  }
+  .arc-item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    background: transparent;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    transform-origin: 50% 50%;
+    transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.35s, background-color 0.2s;
+  }
+  .arc-item:hover {
+    background: transparent;
+  }
+  .arc-item[aria-current] {
+    background: var(--red);
+    color: #fff;
+    font-size: 1.0625rem;
+  }
+  /* Flechas a los lados del arco; el número de página ya va en cada hoja */
+  .carta-controls {
+    position: absolute;
+    right: 0.25rem;
+    bottom: 0;
+    left: 0.25rem;
+    z-index: 3;
+    height: 4.5rem;
+    justify-content: space-between;
+    padding: 0;
+    pointer-events: none;
+  }
+  .carta-controls .icon-btn {
+    pointer-events: auto;
+  }
+  #c-counter {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
   }
 }
