@@ -39,15 +39,15 @@ export function describe(l) {
     const v = getVariant(l.itemId, l.variantId);
     if (!item || !v || item.orderable === false) return null;
     const showVariant = item.variants.length > 1 || v.label !== "Orden";
-    return { name: item.name, detail: showVariant ? v.label : "", unitPrice: v.price, pickupOnly: false };
+    return { name: item.name, detail: showVariant ? v.label : "", unitPrice: v.price, dineInOnly: false };
   }
   if (l.kind === "pizza") {
     const q = pizzaQuote(l.cfg);
-    return q.ok ? { name: q.label, detail: q.detail, unitPrice: q.total, pickupOnly: !q.size.delivery } : null;
+    return q.ok ? { name: q.label, detail: q.detail, unitPrice: q.total, dineInOnly: !!q.size.dineInOnly } : null;
   }
   if (l.kind === "promo") {
     const q = promoQuote(l.cfg);
-    return q.ok && isPromoDay() ? { name: q.label, detail: q.detail, unitPrice: q.total, pickupOnly: false, promo: true } : null;
+    return q.ok && isPromoDay() ? { name: q.label, detail: q.detail, unitPrice: q.total, dineInOnly: false, promo: true } : null;
   }
   return null;
 }
@@ -81,7 +81,7 @@ export const cartDetails = () =>
   });
 const cartCount = () => cart.reduce((s, l) => s + l.quantity, 0);
 const cartTotal = () => cartDetails().reduce((s, l) => s + l.lineTotal, 0);
-const hasPickupOnly = () => cartDetails().some((l) => l.pickupOnly);
+const hasDineInOnly = () => cartDetails().some((l) => l.dineInOnly);
 
 export function addLine(line, qty = 1) {
   const n = Math.max(1, Math.min(Math.floor(qty) || 1, MAX_QTY));
@@ -188,7 +188,7 @@ function renderDrawer() {
       .map(
         (l) => `<li class="line">
         <div class="line-info"><b>${esc(l.name)}</b>${l.detail ? `<small>${esc(l.detail)}</small>` : ""}<small>${formatPrice(l.unitPrice)} c/u</small>${
-          l.pickupOnly ? `<span class="line-tag">Solo para recoger</span>` : ""
+          l.dineInOnly ? `<span class="line-tag">Solo en restaurante</span>` : ""
         }</div>
         <div class="qty">
           <button type="button" class="icon-btn" data-qty="-1" data-key="${esc(l.key)}" aria-label="${
@@ -220,13 +220,13 @@ function renderDrawer() {
 const CUSTOMER_KEY = "ig-pizza-customer-v1";
 const EMPTY_FORM = {
   name: "", phone: "", branchId: BRANCHES[0].id, fulfillment: "domicilio",
-  address: "", references: "", payment: "Efectivo", cashWith: "", notes: "",
+  address: "", references: "", arrival: "", payment: "Efectivo", cashWith: "", notes: "",
 };
 function loadCustomer() {
   try {
     const saved = JSON.parse(localStorage.getItem(CUSTOMER_KEY) ?? "null");
     // Se recuerdan solo los datos de contacto, nunca las indicaciones
-    return saved ? { ...EMPTY_FORM, ...saved, notes: "", cashWith: "" } : { ...EMPTY_FORM };
+    return saved ? { ...EMPTY_FORM, ...saved, notes: "", cashWith: "", arrival: "" } : { ...EMPTY_FORM };
   } catch {
     return { ...EMPTY_FORM };
   }
@@ -245,9 +245,13 @@ function saveCustomer() {
 // eslint-disable-next-line no-control-regex
 const clean = (v) => v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s{2,}/g, " ").trim();
 
-export function validate(f, pickupOnly = hasPickupOnly()) {
+// Formas de entrega
+export const FULFILLMENT = { domicilio: "A domicilio", recoger: "Paso a recoger", restaurante: "Comer en el restaurante" };
+
+export function validate(f, dineInOnly = hasDineInOnly()) {
   const e = {};
-  if (f.fulfillment === "domicilio" && pickupOnly) e.fulfillment = "La pizza chica es solo para recoger en sucursal. Elige “Paso a recoger” o quítala de tu pedido.";
+  if (!FULFILLMENT[f.fulfillment]) e.fulfillment = "Elige cómo quieres tu pedido.";
+  else if (f.fulfillment !== "restaurante" && dineInOnly) e.fulfillment = "La pizza chica es solo para comer en el restaurante. Elige “Comer en el restaurante” o quítala de tu pedido.";
   if (clean(f.name).length < 2) e.name = "Escribe tu nombre.";
   const digits = f.phone.replace(/\D/g, "");
   if (digits.length < 10 || digits.length > 13) e.phone = "Escribe un teléfono de 10 dígitos.";
@@ -281,7 +285,8 @@ export function buildOrderMessage(folio, lines, total, f) {
   if (f.fulfillment === "domicilio") out.push("(Más costo de envío, si aplica)");
   out.push("", "*CLIENTE*");
   out.push(`Nombre: ${bold(clean(f.name))}`, `Teléfono: ${bold(f.phone.replace(/\D/g, ""))}`);
-  out.push(`Entrega: ${bold(f.fulfillment === "domicilio" ? "a domicilio" : "paso a recoger")}`);
+  out.push(`Entrega: ${bold((FULFILLMENT[f.fulfillment] ?? "").toLowerCase())}`);
+  if (f.fulfillment === "restaurante" && clean(f.arrival ?? "")) out.push(`Llego a las: ${bold(clean(f.arrival))}`);
   if (f.fulfillment === "domicilio") {
     out.push(`Dirección: ${bold(clean(f.address))}`);
     if (clean(f.references)) out.push(`Referencias: ${bold(clean(f.references))}`);
@@ -320,7 +325,8 @@ function ticketHTML(o) {
     <p class="tk-row tk-total"><span>TOTAL</span><b>${formatPrice(o.total)}</b></p>
     ${delivery ? `<p class="tk-small">Más costo de envío, si aplica</p>` : ""}
     <p class="tk-rule"></p>
-    <p class="tk-row"><span>ENTREGA</span><b>${delivery ? "A domicilio" : "Paso a recoger"}</b></p>
+    <p class="tk-row"><span>ENTREGA</span><b>${esc(FULFILLMENT[o.form.fulfillment] ?? "")}</b></p>
+    ${o.form.fulfillment === "restaurante" && clean(o.form.arrival ?? "") ? `<p class="tk-row"><span>LLEGA</span><b>${esc(clean(o.form.arrival))}</b></p>` : ""}
     <p class="tk-row"><span>PAGO</span><b>${esc(o.form.payment)}</b></p>
     ${delivery ? `<p class="tk-addr"><b>${esc(clean(o.form.address))}</b></p>` : ""}
     <p class="tk-rule"></p>
@@ -423,7 +429,8 @@ function renderCheckout(body, errors = {}) {
   const radio = (name, value, label, cls = "") =>
     `<label class="choice ${cls}"><input type="radio" name="${name}" value="${value}"${form[name] === value ? " checked" : ""}>${label}</label>`;
   const delivery = form.fulfillment === "domicilio";
-  const blocked = delivery && hasPickupOnly();
+  const dineIn = form.fulfillment === "restaurante";
+  const blocked = !dineIn && hasDineInOnly();
   // A domicilio solo se acepta efectivo
   if (delivery && form.payment !== "Efectivo") form.payment = "Efectivo";
   const payRadio = (p) =>
@@ -434,8 +441,9 @@ function renderCheckout(body, errors = {}) {
   body.innerHTML = `<form class="form" id="order-form" novalidate>
     <div class="form-fields">
       <fieldset><legend>¿Cómo lo quieres?</legend>
-        <div class="choices two">${radio("fulfillment", "domicilio", "A domicilio")}${radio("fulfillment", "recoger", "Paso a recoger")}</div>
-        ${blocked ? `<p class="alert" id="f-fulfillment-error" role="alert">${icon("bag", "icon icon-sm")} La pizza chica es solo para recoger en sucursal. Elige “Paso a recoger” o quítala de tu pedido.</p>` : ""}
+        <div class="choices three fulfill">${Object.entries(FULFILLMENT).map(([v, l]) => radio("fulfillment", v, l)).join("")}</div>
+        ${blocked ? `<p class="alert" id="f-fulfillment-error" role="alert">${icon("bag", "icon icon-sm")} La pizza chica es solo para comer en el restaurante. Elige “Comer en el restaurante” o quítala de tu pedido.</p>` : ""}
+        ${dineIn ? `<p class="hint">Adelanta tu pedido: lo empezamos a preparar para cuando llegues.</p>` : ""}
       </fieldset>
       <div>
         <label class="field-label" for="f-branchId">Sucursal</label>
@@ -445,6 +453,7 @@ function renderCheckout(body, errors = {}) {
       </div>
       ${field("name", "Nombre", 'autocomplete="name"', errors)}
       ${field("phone", "Teléfono", 'type="tel" inputmode="tel" autocomplete="tel" placeholder="452 123 4567"', errors)}
+      ${dineIn ? field("arrival", "¿A qué hora llegas? (opcional)", 'type="time"') : ""}
       ${
         delivery
           ? field("address", "Dirección", 'autocomplete="street-address" placeholder="Calle, número y colonia"', errors) +

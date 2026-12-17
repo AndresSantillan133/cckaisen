@@ -124,7 +124,7 @@ export function cartaPages() {
           1.55,
           `<div class="c-size"><b>${x.label}</b><span>Para ${people(x)} · ${x.slices} ${x.rect ? "cuadros · rectangular" : "rebanadas"}</span><em>${
             x.maxFlavors === 1 ? "1 sabor" : `Hasta ${x.maxFlavors} sabores`
-          }${x.delivery ? "" : " · solo para recoger"}</em></div>`,
+          }${x.dineInOnly ? " · solo en restaurante" : ""}</em></div>`,
         ),
       ),
     ]),

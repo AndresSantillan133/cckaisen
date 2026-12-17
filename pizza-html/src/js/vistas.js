@@ -63,7 +63,7 @@ export function pizzaSheetHTML(s, ui) {
         x.id === s.size,
         `<b>${x.label}</b><span class="pz-people">${forPeople(x)}</span><span>${x.slices} ${x.rect ? "cuadros · rectangular" : "rebanadas"}</span><span>${
           lena || x.maxFlavors > 1 ? `Hasta ${lena ? LENA_MAX_FLAVORS : x.maxFlavors} sabores` : "1 sabor"
-        }</span><strong>${priceAt(x.id)}</strong>${x.delivery ? "" : `<em>Solo para recoger</em>`}`,
+        }</span><strong>${priceAt(x.id)}</strong>${x.dineInOnly ? `<em>Solo para comer en el restaurante</em>` : ""}`,
         "pz-size",
       ),
     )
@@ -141,7 +141,7 @@ export function pizzaSheetHTML(s, ui) {
   ${extrasBlock}
   <div class="pz-foot">
     <div class="pz-sum">
-      <p><b>${esc(size.label)}</b> · ${forPeople(size).toLowerCase()} · ${size.slices} ${size.rect ? "cuadros" : "rebanadas"}${size.delivery ? "" : " · solo para recoger"}</p>
+      <p><b>${esc(size.label)}</b> · ${forPeople(size).toLowerCase()} · ${size.slices} ${size.rect ? "cuadros" : "rebanadas"}${size.dineInOnly ? " · solo para comer en el restaurante" : ""}</p>
       ${expensive ? `<p class="fine">Se cobra al precio de ${esc(expensive.name)}.</p>` : ""}
     </div>
     <div class="qty pz-qty" role="group" aria-label="Cantidad">
@@ -242,7 +242,7 @@ export function sizesShowcaseHTML() {
       <h3 class="display">${x.label}</h3>
       <p class="people">${forPeople(x)}</p>
       <p>${x.slices} rebanadas${shapeNote(x)}</p>
-      <p class="size-rule">${x.maxFlavors === 1 ? "1 sabor" : `Hasta ${x.maxFlavors} sabores`}${x.delivery ? "" : " · solo para recoger"}</p>
+      <p class="size-rule">${x.maxFlavors === 1 ? "1 sabor" : `Hasta ${x.maxFlavors} sabores`}${x.dineInOnly ? " · solo en restaurante" : ""}</p>
       <p class="from">Desde <b>${formatPrice(Math.min(...FLAVORS.map((f) => f.prices[x.id])))}</b></p>
     </li>`,
   ).join("");

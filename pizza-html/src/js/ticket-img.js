@@ -50,7 +50,9 @@ function rows(o) {
   gap(4);
   text(clean(o.form.name), { bold: true, size: 26 });
   text(`Tel. ${o.form.phone.replace(/\D/g, "")}`, { bold: true });
-  text(delivery ? "Entrega: A DOMICILIO" : "Entrega: PASO A RECOGER", { bold: true });
+  const ENTREGA = { domicilio: "A DOMICILIO", recoger: "PASO A RECOGER", restaurante: "COMER EN EL RESTAURANTE" };
+  text(`Entrega: ${ENTREGA[o.form.fulfillment] ?? ""}`, { bold: true });
+  if (o.form.fulfillment === "restaurante" && clean(o.form.arrival)) text(`Llega a las ${clean(o.form.arrival)}`, { bold: true });
   if (delivery) {
     text(clean(o.form.address), { bold: true });
     if (clean(o.form.references)) text(`Ref.: ${clean(o.form.references)}`, { bold: true, size: 20 });

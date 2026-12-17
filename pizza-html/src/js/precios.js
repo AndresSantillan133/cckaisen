@@ -44,13 +44,14 @@ export const BRANCHES = [
 
 /* ---------------- TAMAÑOS DE PIZZA ----------------
    maxFlavors: cuántos sabores se pueden combinar.
-   delivery: false → solo para recoger en sucursal.
+   delivery: false → no se envía a domicilio.
+   dineInOnly: true → solo para comer en el restaurante (ni a domicilio ni para recoger).
    crust: precio de la orilla de queso (null = no disponible).
    extra: precio de cada ingrediente extra.
    rect: true → pizza rectangular, cortada en cuadros.           */
 export const SIZES = [
   { id: "ind", label: "Individual", people: 1, slices: 6, maxFlavors: 1, delivery: true, crust: null, extra: 20 },
-  { id: "ch", label: "Chica", people: 2, slices: 8, maxFlavors: 1, delivery: false, crust: null, extra: 25 },
+  { id: "ch", label: "Chica", people: 2, slices: 8, maxFlavors: 1, delivery: false, dineInOnly: true, crust: null, extra: 25 },
   { id: "m", label: "Mediana", people: 3, slices: 10, maxFlavors: 2, delivery: true, crust: 70, extra: 35 },
   { id: "g", label: "Grande", people: 4, slices: 12, maxFlavors: 2, delivery: true, crust: 80, extra: 40 },
   { id: "f", label: "Familiar", people: 5, slices: 16, maxFlavors: 2, delivery: true, crust: 90, extra: 45 },
