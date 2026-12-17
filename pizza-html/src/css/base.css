@@ -70,6 +70,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 body {
+  overflow-x: clip; /* nada se sale hacia los lados en celular */
   margin: 0;
   background: var(--ink);
   color: var(--cream);
@@ -320,7 +321,9 @@ fieldset {
   color: var(--cream);
 }
 .cart-btn {
-  margin-left: auto;
+  flex: none;
+  margin-left: 0.25rem;
+  white-space: nowrap;
 }
 .cart-btn .label {
   display: none;
@@ -338,4 +341,18 @@ fieldset {
 }
 .badge[hidden] {
   display: none;
+}
+
+/* Celulares angostos: el nombre baja a dos renglones para que quepan el menú y el carrito */
+@media (max-width: 400px) {
+  .header .wrap {
+    gap: 0.5rem;
+  }
+  .brand {
+    gap: 0.5rem;
+  }
+  .brand span {
+    max-width: 6.5rem;
+    font-size: 1rem;
+  }
 }

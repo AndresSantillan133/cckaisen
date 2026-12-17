@@ -1,6 +1,6 @@
 /* Generado por build.mjs: no lo edites a mano */
-const CACHE = "ig-a09c1a0a41";
-const PRECACHE = ["./","./menu/","./nosotros/","./promociones/","./sucursales/","assets/main.81a611c532.css","assets/main.4960de3e97.js","assets/lettering-400.31c908d393.webp","assets/logo-96.d163a3e449.webp","assets/pizza-pepperoni-360.ff3023ba9b.webp","assets/pizza-pepperoni-640.330e683ea0.webp","assets/inter-latin-wght-normal.7607354f1c.woff2","assets/oswald-latin-500-normal.541b128823.woff2","assets/oswald-latin-700-normal.aae665c75a.woff2"];
+const CACHE = "ig-e3bbce432d";
+const PRECACHE = ["./","./menu/","./nosotros/","./promociones/","./sucursales/","assets/main.8304da121e.css","assets/main.101acad6f4.js","assets/lettering-400.31c908d393.webp","assets/logo-96.d163a3e449.webp","assets/pizza-pepperoni-360.ff3023ba9b.webp","assets/pizza-pepperoni-640.330e683ea0.webp","assets/inter-latin-wght-normal.7607354f1c.woff2","assets/oswald-latin-500-normal.541b128823.woff2","assets/oswald-latin-700-normal.aae665c75a.woff2"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });

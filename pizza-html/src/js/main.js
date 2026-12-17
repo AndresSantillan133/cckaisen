@@ -20,7 +20,26 @@ function initStatus() {
   $$("[data-whatsapp]").forEach((a) => (a.href = whatsappHref(a.dataset.whatsapp)));
 }
 
+// Menú del celular: se cierra al tocar fuera o con Escape
+function initNavMenu() {
+  const menu = $("#nav-menu");
+  if (!menu) return;
+  const summary = $("summary", menu);
+  const sync = () => summary.setAttribute("aria-label", menu.open ? "Cerrar menú" : "Abrir menú");
+  menu.addEventListener("toggle", sync);
+  document.addEventListener("click", (e) => {
+    if (menu.open && !menu.contains(e.target)) menu.open = false;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menu.open) {
+      menu.open = false;
+      summary.focus();
+    }
+  });
+}
+
 initStatus();
+initNavMenu();
 initCart();
 initPromo();
 initCarta();

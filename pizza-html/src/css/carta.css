@@ -276,31 +276,16 @@ body[data-page="menu"] .contact a {
   .carta-stage {
     margin: 0 0.5rem;
   }
-  /* Buscador compacto: solo la lupa hasta que lo tocas */
+  .carta-top h1 {
+    font-size: 1.375rem;
+  }
   .carta-search {
-    flex: none;
-    width: 2.75rem;
+    flex: 1 1 8rem;
+    max-width: 13rem;
   }
   .carta-search input {
-    width: 2.75rem;
-    padding-right: 0;
-    color: transparent;
-  }
-  .carta-search input::placeholder {
-    color: transparent;
-  }
-  .carta-search:focus-within {
-    position: absolute;
-    inset: 0.5rem 0.75rem;
-    z-index: 5;
-    width: auto;
-  }
-  .carta-search:focus-within input {
-    width: 100%;
-    color: inherit;
-  }
-  .carta-search:focus-within input::placeholder {
-    color: rgb(251 233 218 / 0.5);
+    height: 2.5rem;
+    font-size: 0.9375rem;
   }
   body[data-page="menu"] .footer-name {
     display: none;
@@ -1215,4 +1200,23 @@ button.c-btn {
 /* Una página a la vez: las de abajo no se ven, así su ajuste de letra no mueve nada en pantalla */
 .book:not(.spread) .c-page[inert]:not(.past):not(.next) {
   visibility: hidden;
+}
+
+/* Celular acostado (pantalla muy bajita): la carta ocupa toda la pantalla y el título se recorre con el dedo */
+@media (max-height: 500px) and (max-width: 1023px) {
+  .carta {
+    height: auto;
+    min-height: 0;
+  }
+  .carta-main {
+    height: calc(100svh - var(--hh) - 0.5rem);
+    min-height: 18rem;
+  }
+  .book {
+    width: min(100cqw, 100cqh * 1.25);
+  }
+  body[data-page="menu"] .footer {
+    height: auto;
+    padding: 0.75rem 0;
+  }
 }
