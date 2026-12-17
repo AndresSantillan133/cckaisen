@@ -2,6 +2,7 @@
 import {
   SITE, BRANCHES, ITEMS, getVariant, pizzaQuote, promoQuote, isPromoDay, formatPrice, whatsappHref, branchWhatsapp, prettyWhatsapp,
 } from "./precios.js";
+import { ticketFile, downloadFile } from "./ticket-img.js";
 import { esc, icon } from "./vistas.js";
 
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -266,22 +267,29 @@ function orderNumber(date = new Date()) {
   return `${SITE.shortCode}-${md}-${suffix}`;
 }
 
+// En WhatsApp, *texto* sale en negritas. Se quitan los símbolos de formato que escriba el cliente.
+const bold = (t) => {
+  const v = String(t ?? "").replace(/[*_~`]/g, "").trim();
+  return v ? `*${v}*` : "";
+};
+
 export function buildOrderMessage(folio, lines, total, f) {
   const branch = BRANCHES.find((b) => b.id === f.branchId);
-  const out = ["¡Hola! Quiero hacer un pedido 🍕", `Folio: ${folio}`, ""];
-  for (const l of lines) out.push(`• ${l.quantity} × ${l.name}${l.detail ? ` (${l.detail})` : ""} — ${formatPrice(l.lineTotal)}`);
-  out.push("", `Total: ${formatPrice(total)}`);
+  const out = ["¡Hola! Quiero hacer un pedido 🍕", `Folio: ${folio}`, "", "*PRODUCTOS*"];
+  for (const l of lines) out.push(`• ${bold(`${l.quantity} × ${l.name}${l.detail ? ` (${l.detail})` : ""}`)} — ${formatPrice(l.lineTotal)}`);
+  out.push("", `Total: ${bold(formatPrice(total))}`);
   if (f.fulfillment === "domicilio") out.push("(Más costo de envío, si aplica)");
-  out.push("", `Sucursal: ${branch?.name ?? ""}`);
-  out.push(f.fulfillment === "domicilio" ? "Entrega: a domicilio" : "Entrega: paso a recoger");
-  out.push(`Nombre: ${clean(f.name)}`, `Teléfono: ${f.phone.replace(/\D/g, "")}`);
+  out.push("", "*CLIENTE*");
+  out.push(`Nombre: ${bold(clean(f.name))}`, `Teléfono: ${bold(f.phone.replace(/\D/g, ""))}`);
+  out.push(`Entrega: ${bold(f.fulfillment === "domicilio" ? "a domicilio" : "paso a recoger")}`);
   if (f.fulfillment === "domicilio") {
-    out.push(`Dirección: ${clean(f.address)}`);
-    if (clean(f.references)) out.push(`Referencias: ${clean(f.references)}`);
+    out.push(`Dirección: ${bold(clean(f.address))}`);
+    if (clean(f.references)) out.push(`Referencias: ${bold(clean(f.references))}`);
   }
   const cash = f.payment === "Efectivo" && clean(f.cashWith) ? ` (pago con ${clean(f.cashWith)})` : "";
-  out.push(`Pago: ${f.payment}${cash}`);
-  if (clean(f.notes)) out.push(`Indicaciones: ${clean(f.notes)}`);
+  out.push(`Pago: ${bold(f.payment + cash)}`);
+  if (clean(f.notes)) out.push(`Indicaciones: ${bold(clean(f.notes))}`);
+  out.push("", `Sucursal: ${branch?.name ?? ""}`);
   return out.join("\n");
 }
 
@@ -298,11 +306,12 @@ function ticketHTML(o) {
     <p class="tk-rule"></p>
     <p class="tk-row"><span>FOLIO</span><b>${esc(o.folio)}</b></p>
     <p class="tk-row"><span>FECHA</span><span>${esc(when)}</span></p>
-    <p class="tk-row"><span>CLIENTE</span><span>${esc(clean(o.form.name))}</span></p>
+    <p class="tk-row"><span>CLIENTE</span><b>${esc(clean(o.form.name))}</b></p>
+    <p class="tk-row"><span>TELÉFONO</span><b>${esc(o.form.phone.replace(/\D/g, ""))}</b></p>
     <p class="tk-rule"></p>
     <ul class="tk-lines">${o.lines
       .map(
-        (l) => `<li><p class="tk-row"><span>${l.quantity} × ${esc(l.name)}</span><span>${formatPrice(l.lineTotal)}</span></p>${
+        (l) => `<li><p class="tk-row"><b>${l.quantity} × ${esc(l.name)}</b><b>${formatPrice(l.lineTotal)}</b></p>${
           l.detail ? `<small>${esc(l.detail)}</small>` : ""
         }</li>`,
       )
@@ -311,9 +320,9 @@ function ticketHTML(o) {
     <p class="tk-row tk-total"><span>TOTAL</span><b>${formatPrice(o.total)}</b></p>
     ${delivery ? `<p class="tk-small">Más costo de envío, si aplica</p>` : ""}
     <p class="tk-rule"></p>
-    <p class="tk-row"><span>ENTREGA</span><span>${delivery ? "A domicilio" : "Paso a recoger"}</span></p>
-    <p class="tk-row"><span>PAGO</span><span>${esc(o.form.payment)}</span></p>
-    ${delivery ? `<p class="tk-small">${esc(clean(o.form.address))}</p>` : ""}
+    <p class="tk-row"><span>ENTREGA</span><b>${delivery ? "A domicilio" : "Paso a recoger"}</b></p>
+    <p class="tk-row"><span>PAGO</span><b>${esc(o.form.payment)}</b></p>
+    ${delivery ? `<p class="tk-addr"><b>${esc(clean(o.form.address))}</b></p>` : ""}
     <p class="tk-rule"></p>
     <p class="tk-thanks">¡GRACIAS POR TU PEDIDO!</p>
     <p class="tk-small">Confirma en WhatsApp para que lo preparemos.</p>
@@ -336,9 +345,17 @@ function renderSent(body) {
       </div>`
         : ""
     }
-    <p class="display title">Envía el mensaje en WhatsApp</p>
-    <p class="text-soft">Tu pedido ya está escrito en WhatsApp. Solo toca <strong>Enviar</strong> y te confirmamos el tiempo de entrega.</p>
-    <a href="${esc(sentUrl)}" target="_blank" rel="noopener" class="link">¿No se abrió? Ábrelo aquí</a>
+    <p class="display title">Envía tu pedido por WhatsApp</p>
+    ${
+      o?.shared
+        ? `<p class="text-soft">Elige <strong>WhatsApp</strong> y el chat de <strong>Irma &amp; Giuseppe</strong>: la foto del ticket y tu pedido ya van adjuntos. Solo toca <strong>Enviar</strong>.</p>`
+        : `<p class="text-soft">Se abrió el chat de la sucursal con tu pedido${o?.file ? " y se descargó la foto del ticket" : ""}. Toca <strong>Enviar</strong> y te confirmamos el tiempo de entrega.</p>`
+    }
+    <div class="sent-actions">
+      ${o?.file && o.shared ? `<button type="button" class="btn btn-green" id="share-ticket">${icon("chat")} Compartir la foto otra vez</button>` : ""}
+      ${o?.file ? `<button type="button" class="btn btn-outline" id="save-ticket">Guardar la foto del ticket</button>` : ""}
+    </div>
+    <a href="${esc(sentUrl)}" target="_blank" rel="noopener" class="link">${o?.shared ? "Abrir el chat de la sucursal (solo texto)" : "¿No se abrió? Ábrelo aquí"}</a>
     <button type="button" class="btn btn-outline" id="done">Listo, vaciar mi pedido</button>
   </div>`;
   $("#done").onclick = () => {
@@ -347,6 +364,8 @@ function renderSent(body) {
     closeDrawer();
   };
   if (!o) return;
+  $("#share-ticket")?.addEventListener("click", () => navigator.share({ files: [o.file], text: o.message, title: `Pedido ${o.folio}` }).catch(() => {}));
+  $("#save-ticket")?.addEventListener("click", () => downloadFile(o.file));
   const printer = $("#printer");
   const paper = $("#ticket");
   const tear = () => {
@@ -493,8 +512,25 @@ function renderCheckout(body, errors = {}) {
     }
     // El pedido va al WhatsApp de la sucursal elegida
     lastOrder = { folio: orderNumber(), lines: cartDetails(), total: cartTotal(), form: { ...form }, date: new Date() };
-    sentUrl = whatsappHref(buildOrderMessage(lastOrder.folio, lastOrder.lines, lastOrder.total, form), branchWhatsapp(form.branchId).number);
-    window.open(sentUrl, "_blank", "noopener");
+    const message = buildOrderMessage(lastOrder.folio, lastOrder.lines, lastOrder.total, form);
+    sentUrl = whatsappHref(message, branchWhatsapp(form.branchId).number);
+    lastOrder.message = message;
+    lastOrder.shared = false;
+    try {
+      lastOrder.file = ticketFile(lastOrder);
+    } catch {
+      lastOrder.file = null;
+    }
+    // Celular: se abre el menú de compartir con la foto del ticket ya adjunta y el pedido como texto.
+    // Se llama en el mismo toque (sin esperas) para que el navegador lo permita.
+    if (lastOrder.file && navigator.canShare?.({ files: [lastOrder.file] })) {
+      lastOrder.shared = true;
+      navigator.share({ files: [lastOrder.file], text: message, title: `Pedido ${lastOrder.folio}` }).catch(() => {});
+    } else {
+      // Computadora: se descarga la foto y se abre directo el chat de la sucursal con el pedido
+      if (lastOrder.file) downloadFile(lastOrder.file);
+      window.open(sentUrl, "_blank", "noopener");
+    }
     step = "sent";
     renderDrawer();
   });

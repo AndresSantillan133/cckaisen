@@ -329,9 +329,14 @@ textarea.input {
 /* ---------- Ticket: impresora térmica ---------- */
 .sent {
   display: grid;
+  flex: 1;
+  align-content: start;
   justify-items: center;
   gap: 0.75rem;
-  padding: 0.5rem 0 1rem;
+  min-height: 0;
+  padding: 0.5rem 1rem 1.5rem;
+  overflow-y: auto; /* el ticket es largo: se desliza dentro del panel */
+  overscroll-behavior: contain;
   text-align: center;
 }
 .sent .title {
@@ -531,4 +536,8 @@ textarea.input {
     box-shadow: none;
     clip-path: none !important;
   }
+}
+.tk-addr {
+  margin-top: 0.15rem;
+  text-align: right;
 }
